@@ -182,6 +182,8 @@ th { background: #EBE3D7; }
 
 Run the shared setup once in a fresh R session, then run any recipe. Each recipe defines or loads its own data. The examples use built-in datasets or generate their own data with a fixed random seed.
 
+To adapt a recipe, change the input mapping at the start of its code. For example, `data.frame(x = your_data$predictor, y = your_data$outcome)` maps your column names to the names used by the recipe. Use `group` for a category and `id` for a participant or cluster. Then update the `labs()` text and any units, reference values or scales that depend on your data.
+
 Use ggplot2 4.0 or later. Install the packages once. Rendering the document also requires Pandoc, included with RStudio. Install `svglite` if you plan to run the optional SVG export.
 
 ```r
@@ -264,10 +266,13 @@ A group CI does not answer whether groups differ. Plot the contrast and its inte
 Use dodged bars for absolute frequencies and 100% stacks to compare composition. Name the denominator in the caption. Use `geom_bar()` on one row per observation and `geom_col()` on precomputed counts or proportions.
 
 ```{r counts, fig.height=5.0, fig.alt="Dodged counts and stacked shares of people by Titanic class and survival status."}
-housing <- as.data.frame(Titanic)
-counts <- aggregate(Freq ~ Class + Survived, housing, sum)
-names(counts) <- c("class", "survived", "n")
-bars <- ggplot(counts, aes(class, n, fill = survived)) +
+# Inputs to change
+# var1 and var2 are categorical columns; n is a precomputed count.
+# For one row per observation, set n = 1 before aggregating.
+demo <- as.data.frame(Titanic)
+data <- data.frame(var1 = demo$Class, var2 = demo$Survived, n = demo$Freq)
+counts <- aggregate(n ~ var1 + var2, data, sum)
+bars <- ggplot(counts, aes(var1, n, fill = var2)) +
   scale_fill_manual(values = c(No = olive, Yes = clay)) +
   labs(x = "Passenger class or crew", fill = "Survived")
 (bars + geom_col(position = "dodge") + labs(y = "People (count)")) /
@@ -288,17 +293,22 @@ bars <- ggplot(counts, aes(class, n, fill = survived)) +
 Use meaningful bin widths and compare groups with common breaks. Use density or a density-scaled frequency polygon to compare shape across different sample sizes. Density is area-scaled and the smoothing bandwidth matters.
 
 ```{r one-dist, fig.height=7.1, fig.alt="Histograms, densities and frequency polygons"}
-histogram <- ggplot(faithful, aes(waiting)) +
+# Inputs to change
+# x is numeric. For group comparisons, group is a categorical column.
+# Set binwidth or bw in the units of x.
+single <- data.frame(x = faithful$waiting)
+grouped <- data.frame(x = iris$Sepal.Length, group = iris$Species)
+histogram <- ggplot(single, aes(x)) +
   geom_histogram(binwidth = 5, boundary = 0, fill = olive, colour = paper) +
   labs(x = "Waiting time (min)", y = "Eruptions (count)")
-densities <- ggplot(iris, aes(Sepal.Length, colour = Species)) +
-  geom_density(aes(linetype = Species), bw = 0.3, linewidth = 0.8) +
+densities <- ggplot(grouped, aes(x, colour = group)) +
+  geom_density(aes(linetype = group), bw = 0.3, linewidth = 0.8) +
   scale_colour_manual(values = three) +
   labs(x = "Sepal length (cm)", y = "Density",
        colour = "Species", linetype = "Species")
 # Same data on a binned scale
-frequency <- ggplot(iris, aes(Sepal.Length, after_stat(density), colour = Species)) +
-  geom_freqpoly(aes(linetype = Species), binwidth = 0.3, boundary = 0) +
+frequency <- ggplot(grouped, aes(x, after_stat(density), colour = group)) +
+  geom_freqpoly(aes(linetype = group), binwidth = 0.3, boundary = 0) +
   scale_colour_manual(values = three) +
   labs(x = "Sepal length (cm)", y = "Density",
        colour = "Species", linetype = "Species")
@@ -316,7 +326,11 @@ histogram / densities / frequency
 Use raw points to show sample size and overlap. A box shows the median and middle 50%. Its whiskers usually reach the most extreme values within 1.5 IQR of the hinges. A violin shows a smoothed distribution and works best with adequate sample sizes.
 
 ```{r box-violin, fig.height=3.5, fig.alt="Boxplots, violins and raw observations"}
-ggplot(PlantGrowth, aes(group, weight)) +
+# Inputs to change
+# y is a numeric outcome and group is a categorical column.
+# Update or remove scale_x_discrete() when the group levels change.
+data <- data.frame(group = PlantGrowth$group, y = PlantGrowth$weight)
+ggplot(data, aes(group, y)) +
   geom_violin(fill = "#DEE3D6", colour = NA, trim = TRUE) +
   geom_boxplot(width = 0.18, outlier.shape = NA, linewidth = 0.45) +
   geom_point(position = position_jitter(width = 0.08, height = 0, seed = 8),
@@ -337,7 +351,10 @@ ggplot(PlantGrowth, aes(group, weight)) +
 Use an empirical cumulative distribution to see the fraction at or below any value, including ties. Rank-based tests can detect broader distribution differences. A median-shift interpretation needs additional shape assumptions.
 
 ```{r ecdf, fig.height=3.5, fig.alt="Cumulative distributions for rank-based comparisons"}
-ggplot(PlantGrowth, aes(weight, colour = group, linetype = group)) +
+# Inputs to change
+# x is a numeric measurement and group is a categorical column.
+data <- data.frame(group = PlantGrowth$group, x = PlantGrowth$weight)
+ggplot(data, aes(x, colour = group, linetype = group)) +
   stat_ecdf(geom = "step", linewidth = 0.75) +
   scale_colour_manual(values = three) +
   scale_y_continuous(labels = scales::label_percent()) +
@@ -356,9 +373,12 @@ ggplot(PlantGrowth, aes(weight, colour = group, linetype = group)) +
 Inspect shape, leverage points and spread before quoting Pearson or Spearman correlation. Use transparency for overlapping points and size by frequency for repeated discrete pairs. Add jitter only if a small display displacement will be interpretable.
 
 ```{r scatter, fig.height=5.2, fig.alt="Scatterplots, correlation and overplotting"}
+# Inputs to change
+# x and y are numeric columns measured on the same row.
+data <- data.frame(x = iris$Sepal.Length, y = iris$Petal.Length)
 # Use method = "spearman" for rank correlation.
-r <- cor(iris$Sepal.Length, iris$Petal.Length, method = "pearson")
-pair <- ggplot(iris, aes(Sepal.Length, Petal.Length)) +
+r <- cor(data$x, data$y, method = "pearson")
+pair <- ggplot(data, aes(x, y)) +
   labs(x = "Sepal length (cm)", y = "Petal length (cm)")
 (pair + geom_point(colour = olive, alpha = 0.55, size = 2) +
    labs(subtitle = sprintf("All species pooled | Pearson r = %.2f", r))) /
@@ -377,6 +397,9 @@ pair <- ggplot(iris, aes(Sepal.Length, Petal.Length)) +
 Use two-dimensional bins when points merge into an unreadable mass. Set bin widths in meaningful units. The colour scale represents counts, and empty bins have no tile.
 
 ```{r dense, fig.height=3.5, fig.alt="Binned scatterplots"}
+# Inputs to change
+# x and y are numeric columns. Replace the simulation with your paired columns.
+# Set the x and y bin widths separately in binwidth.
 set.seed(42)
 data <- data.frame(x = rnorm(5000))
 data$y <- 0.75 * data$x + rnorm(nrow(data), sd = 0.7)
@@ -397,10 +420,14 @@ ggplot(data, aes(x, y)) +
 Facet when separate groups are hard to read in one panel. Keep scales fixed for direct comparisons. Free scales can reveal within-panel shape and make between-panel comparisons of levels or slopes harder.
 
 ```{r facets, fig.height=3.3, fig.alt="Faceted comparisons"}
-ggplot(iris, aes(Sepal.Length, Petal.Length)) +
+# Inputs to change
+# x and y are numeric; group defines the panels.
+data <- data.frame(x = iris$Sepal.Length, y = iris$Petal.Length,
+                   group = iris$Species)
+ggplot(data, aes(x, y)) +
   geom_point(colour = olive, alpha = 0.65) +
   geom_smooth(method = "lm", formula = y ~ x, colour = clay, se = FALSE) +
-  facet_wrap(vars(Species), nrow = 1) +
+  facet_wrap(vars(group), nrow = 1) +
   labs(x = "Sepal length (cm)", y = "Petal length (cm)")
 ```
 
@@ -415,9 +442,12 @@ ggplot(iris, aes(Sepal.Length, Petal.Length)) +
 Connect repeated observations from the same unit. For two time points, a companion plot of within-person changes can make the paired contrast easier to see. In longitudinal data, an omitted visit can leave a line spanning a gap.
 
 ```{r trajectories, fig.height=3.5, fig.alt="Paired observations and trajectories"}
-paired <- transform(sleep, person = ID,
-                    condition = factor(group, labels = c("Drug 1", "Drug 2")))
-ggplot(paired, aes(condition, extra, group = person)) +
+# Inputs to change
+# id identifies the same participant across rows; x is the ordered condition
+# and y is the numeric outcome. Set the factor levels in the intended order.
+data <- data.frame(id = sleep$ID, y = sleep$extra,
+                   x = factor(sleep$group, labels = c("Drug 1", "Drug 2")))
+ggplot(data, aes(x, y, group = id)) +
   geom_line(colour = olive, alpha = 0.45, linewidth = 0.6) +
   geom_point(colour = olive, size = 1.9) +
   labs(x = NULL, y = "Additional sleep (hours)",
@@ -435,17 +465,22 @@ ggplot(paired, aes(condition, extra, group = person)) +
 Use a line for an ordered predictor. Show SD if the question is how dispersed observations are. For inference about change in repeated data, estimate contrasts with a method that accounts for pairing. The SD bars below are descriptive.
 
 ```{r mean-trends, fig.height=3.5, fig.alt="Group means over ordered occasions"}
-data <- transform(ChickWeight, Diet = factor(Diet))
-data <- subset(data, Time %in% c(0, 6, 12, 18))
-summary <- aggregate(weight ~ Time + Diet, data,
+# Inputs to change
+# x is a numeric visit or time, y is the numeric measurement,
+# and group identifies the series. Edit visits for the times you want to show.
+data <- data.frame(x = ChickWeight$Time, y = ChickWeight$weight,
+                   group = factor(ChickWeight$Diet))
+visits <- c(0, 6, 12, 18)
+data <- subset(data, x %in% visits)
+summary <- aggregate(y ~ x + group, data,
                      function(values) c(mean = mean(values), sd = sd(values)))
-summary <- cbind(summary[c("Time", "Diet")], as.data.frame(summary$weight))
-ggplot(summary, aes(Time, mean, group = Diet, colour = Diet, linetype = Diet)) +
+summary <- cbind(summary[c("x", "group")], as.data.frame(summary$y))
+ggplot(summary, aes(x, mean, group = group, colour = group, linetype = group)) +
   geom_errorbar(aes(ymin = mean - sd, ymax = mean + sd),
                 width = 0.6, alpha = 0.45) +
   geom_line(linewidth = 0.8) +
-  geom_point(aes(shape = Diet), size = 2.3) +
-  scale_x_continuous(breaks = c(0, 6, 12, 18)) +
+  geom_point(aes(shape = group), size = 2.3) +
+  scale_x_continuous(breaks = visits) +
   scale_colour_manual(values = four) +
   labs(x = "Day", y = "Mean chick weight (g)", colour = "Diet",
        linetype = "Diet", shape = "Diet",
@@ -463,12 +498,15 @@ ggplot(summary, aes(Time, mean, group = Diet, colour = Diet, linetype = Diet)) +
 Use a raw/log comparison to see how a planned transformation changes the distribution. Transforming the outcome in a model changes the estimand. A log-scaled display does not refit an existing model. Exclude or handle zeros and negative values explicitly before logging.
 
 ```{r transform, fig.height=3.5, fig.alt="Raw and log-transformed outcomes"}
+# Inputs to change
+# x is a strictly positive numeric measurement. Replace the simulation
+# with your values; adjust binwidth on each scale.
 set.seed(32)
-times <- data.frame(rt = rlnorm(400, log(500), 0.45))
-raw <- ggplot(times, aes(rt)) +
+data <- data.frame(x = rlnorm(400, log(500), 0.45))
+raw <- ggplot(data, aes(x)) +
   geom_histogram(binwidth = 70, boundary = 0, fill = olive, colour = paper) +
   labs(x = "Response time (ms)", y = "Observations")
-logged <- ggplot(times, aes(log10(rt))) +
+logged <- ggplot(data, aes(log10(x))) +
   geom_histogram(binwidth = 0.07, boundary = 0, fill = olive, colour = paper) +
   labs(x = "log10 response time (ms)", y = "Observations")
 raw + logged + plot_annotation(tag_levels = "A")
@@ -485,7 +523,11 @@ raw + logged + plot_annotation(tag_levels = "A")
 Use a heatmap to screen pairwise relationships. Pairwise correlations do not capture all forms of collinearity. Check the fitted model as well. Use a fixed scale from −1 to 1 and state the sample used for the correlations.
 
 ```{r predictor-correlation, fig.height=5.15, fig.alt="Predictor correlation heatmap"}
-variables <- mtcars[c("mpg", "disp", "hp", "wt", "qsec")]
+# Inputs to change
+# var1, var2, … are numeric columns measured on the same rows.
+# Add or remove columns and edit their display labels together.
+variables <- data.frame(var1 = mtcars$mpg, var2 = mtcars$disp, var3 = mtcars$hp,
+                        var4 = mtcars$wt, var5 = mtcars$qsec)
 variables <- variables[complete.cases(variables), ]
 names(variables) <- c("Fuel economy", "Displacement", "Horsepower", "Weight", "¼-mile time")
 correlations <- as.data.frame(as.table(cor(variables)), responseName = "r")
@@ -513,27 +555,38 @@ ggplot(correlations, aes(Var1, Var2, fill = r)) +
 For a discrete distribution, plot probability mass with `geom_col()` and label the event. For a continuous distribution, probability is the area under the density curve over an interval. A simulated sampling distribution shows how an estimate varies across samples of the same size.
 
 ```{r probability, fig.height=5.8, fig.alt="Panel A highlights a binomial upper tail. Panel B overlays a normal approximation on a simulated sampling distribution."}
-possible <- data.frame(successes = 0:12)
-possible$probability <- dbinom(possible$successes, size = 12, prob = 0.35)
-possible$event <- ifelse(possible$successes >= 7, "At least 7", "0 to 6")
-tail_probability <- pbinom(6, size = 12, prob = 0.35, lower.tail = FALSE)
-mass <- ggplot(possible, aes(successes, probability, fill = event)) +
+# Inputs to change
+# Edit trials, success_prob and cutoff for the binomial example.
+# Edit sample_size for the sampling distribution in Panel B.
+trials <- 12
+success_prob <- 0.35
+cutoff <- 7
+lower_label <- sprintf("0 to %d", cutoff - 1)
+upper_label <- sprintf("At least %d", cutoff)
+possible <- data.frame(x = 0:trials)
+possible$probability <- dbinom(possible$x, size = trials, prob = success_prob)
+possible$event <- ifelse(possible$x >= cutoff, upper_label, lower_label)
+tail_probability <- pbinom(cutoff - 1, size = trials, prob = success_prob,
+                            lower.tail = FALSE)
+mass <- ggplot(possible, aes(x, probability, fill = event)) +
   geom_col(width = 0.82) +
-  scale_x_continuous(breaks = 0:12) +
+  scale_x_continuous(breaks = 0:trials) +
   scale_y_continuous(labels = scales::label_percent()) +
-  scale_fill_manual(values = c("0 to 6" = olive, "At least 7" = clay)) +
-  labs(x = "Successes out of 12 trials", y = "Probability mass", fill = NULL,
-       caption = sprintf("Binomial model with p = 0.35. P(X ≥ 7) = %.3f.", tail_probability))
+  scale_fill_manual(values = setNames(c(olive, clay), c(lower_label, upper_label))) +
+  labs(x = sprintf("Successes out of %d trials", trials), y = "Probability mass", fill = NULL,
+       caption = sprintf("Binomial model with p = %g. P(X ≥ %d) = %.3f.",
+                         success_prob, cutoff, tail_probability))
 
 set.seed(71)
-sample_means <- replicate(3500, mean(rexp(25, rate = 1)))
+sample_size <- 25
+sample_means <- replicate(3500, mean(rexp(sample_size, rate = 1)))
 sampling <- ggplot(data.frame(estimate = sample_means), aes(estimate)) +
   geom_histogram(aes(y = after_stat(density)), binwidth = 0.07,
                  fill = "#D7DECD", colour = paper) +
-  stat_function(fun = dnorm, args = list(mean = 1, sd = 1 / sqrt(25)),
+  stat_function(fun = dnorm, args = list(mean = 1, sd = 1 / sqrt(sample_size)),
                 colour = olive, linewidth = 0.9) +
   labs(x = "Sample mean", y = "Density",
-       caption = "Simulated means of 25 exponential draws. Line: normal approximation.")
+       caption = sprintf("Simulated means of %d exponential draws. Line: normal approximation.", sample_size))
 mass / sampling + plot_annotation(tag_levels = "A")
 ```
 
@@ -548,9 +601,15 @@ mass / sampling + plot_annotation(tag_levels = "A")
 Use simulated sampling distributions to illustrate variation across samples. Use a permutation distribution to show the null distribution under exchangeability. For paired or clustered designs, use permutations that respect the design. The example counts extreme shuffles in both tails and uses a plus-one Monte Carlo adjustment, which keeps the estimated p-value above zero.
 
 ```{r sampling, fig.height=3.5, fig.alt="Sampling and permutation distributions"}
+# Inputs to change
+# y is a numeric measurement and group is the independent group.
+# Set level_a and level_b to the two groups you want to compare.
 set.seed(13)
-group_a <- PlantGrowth$weight[PlantGrowth$group == "ctrl"]
-group_b <- PlantGrowth$weight[PlantGrowth$group == "trt2"]
+data <- data.frame(group = PlantGrowth$group, y = PlantGrowth$weight)
+level_a <- "ctrl"
+level_b <- "trt2"
+group_a <- data$y[data$group == level_a]
+group_b <- data$y[data$group == level_b]
 observed <- mean(group_b) - mean(group_a)
 pooled <- c(group_a, group_b)
 null <- replicate(2499, {
@@ -577,12 +636,16 @@ ggplot(data.frame(difference = null), aes(difference)) +
 Use means and intervals when the population mean is the target. Label uncertainty explicitly. The pointwise t intervals below estimate separate group means. A two-group difference has its own interval.
 
 ```{r mean-ci, fig.height=3.5, fig.alt="Group means and 95% confidence intervals"}
+# Inputs to change
+# y is numeric and group identifies independent groups.
+# Each group needs at least two usable values to estimate its interval.
+data <- data.frame(group = PlantGrowth$group, y = PlantGrowth$weight)
 mean_ci <- function(values) {
   centre <- mean(values)
   margin <- qt(0.975, df = length(values) - 1) * sd(values) / sqrt(length(values))
   data.frame(y = centre, ymin = centre - margin, ymax = centre + margin)
 }
-ggplot(PlantGrowth, aes(group, weight)) +
+ggplot(data, aes(group, y)) +
   geom_point(position = position_jitter(width = 0.09, height = 0, seed = 5),
              colour = olive, alpha = 0.38, size = 1.7) +
   stat_summary(fun.data = mean_ci, geom = "pointrange", colour = ink) +
@@ -601,7 +664,11 @@ ggplot(PlantGrowth, aes(group, weight)) +
 Use this when the scientific question is about a difference. State its direction. For a paired study, obtain the interval from the within-person differences. Use Bonferroni here to match the worked ANOVA examples. State the comparisons included in the adjustment.
 
 ```{r contrasts, fig.height=3.5, fig.alt="Differences in means and planned contrasts"}
-oneway <- lm(weight ~ group, data = PlantGrowth)
+# Inputs to change
+# y is a numeric outcome and group identifies independent groups.
+# Order the factor levels to make the contrast direction explicit.
+data <- data.frame(group = PlantGrowth$group, y = PlantGrowth$weight)
+oneway <- lm(y ~ group, data = data)
 means <- emmeans::emmeans(oneway, ~ group)
 diffs <- as.data.frame(confint(pairs(means, reverse = TRUE), adjust = "bonferroni"))
 ggplot(diffs, aes(estimate, reorder(contrast, estimate))) +
@@ -623,11 +690,15 @@ ggplot(diffs, aes(estimate, reorder(contrast, estimate))) +
 The [counts recipe](#counts) compares raw counts and shares. Here the tiles show which combinations contribute most to the chi-square statistic. Positive residuals indicate more observations than expected under independence. Counts remain visible. Sparse expected counts call for a suitable alternative test and careful interpretation.
 
 ```{r contingency, fig.height=4.2, fig.alt="Contingency tables and Pearson residuals"}
-hair_eye <- margin.table(HairEyeColor, c(1, 2))
-chi <- chisq.test(hair_eye)
+# Inputs to change
+# var1 and var2 are categorical. For row-level data use
+# observed_counts <- table(your_data$var1, your_data$var2).
+observed_counts <- margin.table(HairEyeColor, c(1, 2))
+chi <- chisq.test(observed_counts)
 cells <- as.data.frame(as.table(chi$residuals), responseName = "residual")
+names(cells)[1:2] <- c("var1", "var2")
 cells$observed <- as.vector(chi$observed)
-ggplot(cells, aes(Eye, Hair, fill = residual)) +
+ggplot(cells, aes(var2, var1, fill = residual)) +
   geom_tile(colour = paper, linewidth = 0.8) +
   geom_text(aes(label = observed), colour = ink, size = 4) +
   scale_fill_gradient2(low = "#677960", mid = paper, high = "#C08068",
@@ -647,11 +718,14 @@ ggplot(cells, aes(Eye, Hair, fill = residual)) +
 Use model-based cell means and intervals. Choose the x-axis factor to match the comparison you want readers to make. The interaction is a difference of differences. Use a planned contrast to quantify it.
 
 ```{r factorial, fig.height=3.5, fig.alt="Factorial ANOVA interaction plots"}
-data <- transform(ToothGrowth, dose = factor(dose))
-fit <- lm(len ~ dose * supp, data = data)
-means <- as.data.frame(confint(emmeans::emmeans(fit, ~ dose * supp)))
-ggplot(means, aes(dose, emmean, colour = supp, shape = supp, group = supp)) +
-  geom_line(aes(linetype = supp), linewidth = 0.75) +
+# Inputs to change
+# y is numeric; factor1 and factor2 are categorical predictors.
+data <- data.frame(y = ToothGrowth$len, factor1 = factor(ToothGrowth$dose),
+                   factor2 = ToothGrowth$supp)
+fit <- lm(y ~ factor1 * factor2, data = data)
+means <- as.data.frame(confint(emmeans::emmeans(fit, ~ factor1 * factor2)))
+ggplot(means, aes(factor1, emmean, colour = factor2, shape = factor2, group = factor2)) +
+  geom_line(aes(linetype = factor2), linewidth = 0.75) +
   geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL), width = 0.09) +
   geom_point(size = 2.7) +
   scale_colour_manual(values = two) +
@@ -671,11 +745,15 @@ ggplot(means, aes(dose, emmean, colour = supp, shape = supp, group = supp)) +
 Use bars with a meaningful zero. For a continuous outcome, prefer a point and interval when the key task is reading estimates. If you use grouped bars, reuse the same dodge specification for bars and intervals.
 
 ```{r grouped-bars, fig.height=3.5, fig.alt="Grouped estimates and aligned error bars"}
-data <- transform(ToothGrowth, dose = factor(dose))
-fit <- lm(len ~ dose * supp, data = data)
-means <- as.data.frame(confint(emmeans::emmeans(fit, ~ dose * supp)))
+# Inputs to change
+# y is numeric; factor1 and factor2 are categorical predictors.
+# With precomputed estimates, use columns for factor1, factor2, estimate and limits.
+data <- data.frame(y = ToothGrowth$len, factor1 = factor(ToothGrowth$dose),
+                   factor2 = ToothGrowth$supp)
+fit <- lm(y ~ factor1 * factor2, data = data)
+means <- as.data.frame(confint(emmeans::emmeans(fit, ~ factor1 * factor2)))
 dodge <- position_dodge(width = 0.74)
-ggplot(means, aes(dose, emmean, fill = supp)) +
+ggplot(means, aes(factor1, emmean, fill = factor2)) +
   geom_col(position = dodge, width = 0.65) +
   geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
                 position = dodge, width = 0.12) +
@@ -696,14 +774,17 @@ ggplot(means, aes(dose, emmean, fill = supp)) +
 When conditions repeat within a person, compare conditions within person. This example uses a balanced repeated-measures ANOVA. Check sphericity for the omnibus test when there are three or more conditions. Use `summary(fit)` to inspect Mauchly’s test and corrected results. For data with missing visits, clustering at multiple levels or more complex covariance, use a model suited to that design.
 
 ```{r repeated-effects, fig.height=3.5, fig.alt="Within-person condition effects"}
+# Inputs to change
+# id is the participant, condition is a within-person factor and y is numeric.
+# Supply one row per participant and condition for this balanced example.
 set.seed(10)
 data <- expand.grid(id = factor(seq_len(18)),
                     condition = factor(c("Quiet", "Music", "Speech"),
                                        levels = c("Quiet", "Music", "Speech")))
 person <- rnorm(nlevels(data$id), sd = 1.2)
-data$score <- 10 + person[data$id] +
+data$y <- 10 + person[data$id] +
   c(0, -0.25, -0.9)[data$condition] + rnorm(nrow(data), sd = 0.6)
-fit <- afex::aov_ez(id = "id", dv = "score", data = data,
+fit <- afex::aov_ez(id = "id", dv = "y", data = data,
                     within = "condition")
 # summary(fit) gives Mauchly’s test and sphericity corrections.
 contrasts <- as.data.frame(confint(pairs(emmeans::emmeans(fit, ~ condition),
@@ -730,16 +811,19 @@ ggplot(contrasts, aes(estimate, reorder(contrast, estimate))) +
 For a quick linear fit, use `geom_smooth(method = "lm", formula = y ~ x)`. Its default band is for the mean. The explicit prediction grid below shows the mean band and the wider band for a new individual outcome under the model. The fit and bands are pointwise. Restrict the prediction grid to supported values unless extrapolation is intended and explained.
 
 ```{r regression, fig.height=3.5, fig.alt="Linear fit and prediction intervals"}
-fit <- lm(dist ~ speed, data = cars)
-grid <- data.frame(speed = seq(min(cars$speed), max(cars$speed), length.out = 100))
+# Inputs to change
+# x is a numeric predictor and y is a numeric outcome.
+data <- data.frame(x = cars$speed, y = cars$dist)
+fit <- lm(y ~ x, data = data)
+grid <- data.frame(x = seq(min(data$x), max(data$x), length.out = 100))
 ci <- predict(fit, grid, interval = "confidence")
 pi <- predict(fit, grid, interval = "prediction")
 grid <- transform(grid, expected = ci[, "fit"], lo = ci[, "lwr"], hi = ci[, "upr"],
                   pred_lo = pi[, "lwr"], pred_hi = pi[, "upr"])
-ggplot(cars, aes(speed, dist)) +
-  geom_ribbon(data = grid, aes(speed, ymin = pred_lo, ymax = pred_hi),
+ggplot(data, aes(x, y)) +
+  geom_ribbon(data = grid, aes(x, ymin = pred_lo, ymax = pred_hi),
               inherit.aes = FALSE, fill = "#E6E9DF") +
-  geom_ribbon(data = grid, aes(speed, ymin = lo, ymax = hi),
+  geom_ribbon(data = grid, aes(x, ymin = lo, ymax = hi),
               inherit.aes = FALSE, fill = "#C3CEB9") +
   geom_point(colour = ink, alpha = 0.55, size = 1.8) +
   geom_line(data = grid, aes(y = expected), colour = olive, linewidth = 0.9) +
@@ -758,25 +842,29 @@ ggplot(cars, aes(speed, dist)) +
 Plot predictions from the fitted model with other predictors held at stated values. If your question targets an average over a population, average predictions over the relevant covariate distribution. Restrict between-group comparisons to common support.
 
 ```{r adjusted, fig.height=3.5, fig.alt="Adjusted predictions and ANCOVA"}
-data <- transform(mtcars, transmission = factor(am, labels = c("Automatic", "Manual")))
-fit <- lm(mpg ~ wt * transmission + hp, data = data)
-ranges <- lapply(split(data$wt, data$transmission), range)
+# Inputs to change
+# x and covariate are numeric predictors; y is a numeric outcome,
+# and group is a factor. Change the reference covariate value if needed.
+data <- data.frame(x = mtcars$wt, y = mtcars$mpg, covariate = mtcars$hp,
+                   group = factor(mtcars$am, labels = c("Automatic", "Manual")))
+fit <- lm(y ~ x * group + covariate, data = data)
+ranges <- lapply(split(data$x, data$group), range)
 lo <- max(vapply(ranges, min, numeric(1)))
 hi <- min(vapply(ranges, max, numeric(1)))
-hp_ref <- median(data$hp)
-grid <- expand.grid(wt = seq(lo, hi, length.out = 60),
-                    transmission = levels(data$transmission), hp = hp_ref)
+reference_value <- median(data$covariate)
+grid <- expand.grid(x = seq(lo, hi, length.out = 60),
+                    group = levels(data$group), covariate = reference_value)
 interval <- predict(fit, grid, interval = "confidence")
 grid <- cbind(grid, as.data.frame(interval))
-ggplot(grid, aes(wt, fit, colour = transmission, linetype = transmission)) +
-  geom_ribbon(aes(ymin = lwr, ymax = upr, fill = transmission),
+ggplot(grid, aes(x, fit, colour = group, linetype = group)) +
+  geom_ribbon(aes(ymin = lwr, ymax = upr, fill = group),
               colour = NA, alpha = 0.18, show.legend = FALSE) +
   geom_line(linewidth = 0.9) +
   scale_colour_manual(values = two) +
   scale_fill_manual(values = two) +
   labs(x = "Vehicle weight (1,000 lb)", y = "Adjusted fuel economy (mpg)",
        colour = "Transmission", linetype = "Transmission",
-       caption = sprintf("Horsepower held at %.0f hp. Pointwise 95%% confidence intervals.", hp_ref))
+       caption = sprintf("Horsepower held at %.0f hp. Pointwise 95%% confidence intervals.", reference_value))
 ```
 
 :::
@@ -790,13 +878,17 @@ ggplot(grid, aes(wt, fit, colour = transmission, linetype = transmission)) +
 Use coefficient plots when the model parameters answer the question. Indicate the units of change and reference levels. Coefficients in different units are not directly comparable as measures of importance.
 
 ```{r coefficients, fig.height=3.5, fig.alt="Regression coefficients and intervals"}
-data <- transform(mtcars, transmission = factor(am, labels = c("Automatic", "Manual")),
-                  hp10 = hp / 10)
-fit <- lm(mpg ~ wt + hp10 + transmission, data = data)
+# Inputs to change
+# y is numeric, x1 and x2 are numeric predictors, and group is a factor.
+# Set predictor units before fitting and edit term_labels for your terms.
+data <- data.frame(y = mtcars$mpg, x1 = mtcars$wt, x2 = mtcars$hp / 10,
+                   group = factor(mtcars$am, labels = c("Automatic", "Manual")))
+fit <- lm(y ~ x1 + x2 + group, data = data)
 terms <- subset(broom::tidy(fit, conf.int = TRUE), term != "(Intercept)")
-term_labels <- c(wt = "Weight (+1,000 lb)", hp10 = "Horsepower (+10 hp)",
-                 transmissionManual = "Manual vs automatic")
+term_labels <- c(x1 = "Weight (+1,000 lb)", x2 = "Horsepower (+10 hp)",
+                 groupManual = "Manual vs automatic")
 terms$label <- unname(term_labels[terms$term])
+terms$label[is.na(terms$label)] <- terms$term[is.na(terms$label)]
 ggplot(terms, aes(estimate, reorder(label, estimate))) +
   geom_vline(xintercept = 0, colour = grey, linetype = 2) +
   geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = 0.14) +
@@ -816,7 +908,11 @@ ggplot(terms, aes(estimate, reorder(label, estimate))) +
 Use residuals versus fitted values for mean structure, a Q–Q plot for tail shape, scale-location for changes in spread, and Cook’s distance as an influence screen. Inspect unusual observations in context. Influence alone does not justify removal.
 
 ```{r diagnostics, fig.height=5.5, fig.alt="Four diagnostic panels showing residuals, Q–Q positions, residual spread and Cook’s distance."}
-fit <- lm(dist ~ speed, data = cars)
+# Inputs to change
+# x and y are the numeric predictor and outcome in your linear model.
+# The plots also work with another fitted lm object.
+data <- data.frame(x = cars$speed, y = cars$dist)
+fit <- lm(y ~ x, data = data)
 diag <- broom::augment(fit)
 residual_plot <- ggplot(diag, aes(.fitted, .resid)) +
   geom_hline(yintercept = 0, linetype = 2, colour = grey) +
@@ -848,15 +944,17 @@ influence <- ggplot(diag, aes(row, .cooksd)) +
 Plot fitted means or rates on the response scale. Build the interval on the link scale and back-transform its endpoints. With unequal observation times, use a log-exposure offset and choose an explicit exposure for the plotted predictions.
 
 ```{r poisson, fig.height=3.5, fig.alt="Poisson predictions for counts or rates"}
-data <- transform(InsectSprays, spray = factor(spray))
-# Each row uses the same exposure in this example.
-fit <- glm(count ~ spray, family = poisson(), data = data)
-grid <- data.frame(spray = levels(data$spray))
+# Inputs to change
+# y is a non-negative integer count; group is a factor.
+# Each row here has the same exposure. Use the next recipe if exposures differ.
+data <- data.frame(group = factor(InsectSprays$spray), y = InsectSprays$count)
+fit <- glm(y ~ group, family = poisson(), data = data)
+grid <- data.frame(group = levels(data$group))
 link <- predict(fit, newdata = grid, type = "link", se.fit = TRUE)
 grid <- transform(grid, expected = exp(link$fit),
                   lo = exp(link$fit - qnorm(0.975) * link$se.fit),
                   hi = exp(link$fit + qnorm(0.975) * link$se.fit))
-ggplot(data, aes(spray, count)) +
+ggplot(data, aes(group, y)) +
   geom_point(position = position_jitter(width = 0.12, height = 0, seed = 3),
              colour = olive, alpha = 0.4, size = 1.6) +
   geom_pointrange(data = grid, aes(y = expected, ymin = lo, ymax = hi),
@@ -876,21 +974,24 @@ ggplot(data, aes(spray, count)) +
 Use a prediction curve to communicate expected counts at relevant values. Use a ratio plot to report multiplicative changes. When an interaction is fitted, the ratio for one term depends on the other predictor's reference value.
 
 ```{r poisson-curve, fig.height=5.7, fig.alt="Poisson prediction curves and count ratios"}
+# Inputs to change
+# x is numeric, group is a factor, y is a non-negative integer count,
+# and exposure is positive; the prediction grid uses one exposure unit.
 set.seed(12)
-data <- data.frame(length = rep(3:10, each = 20),
+data <- data.frame(x = rep(3:10, each = 20),
                    group = factor(rep(c("Adults", "Children"), times = 80)),
                    exposure = rep(c(1, 2, 2, 1), times = 40))
-data$count <- rpois(nrow(data), data$exposure *
-                    exp(-0.9 + 0.18 * data$length + 0.38 * (data$group == "Children")))
-fit <- glm(count ~ length + group + offset(log(exposure)),
+data$y <- rpois(nrow(data), data$exposure *
+                    exp(-0.9 + 0.18 * data$x + 0.38 * (data$group == "Children")))
+fit <- glm(y ~ x + group + offset(log(exposure)),
            data = data, family = poisson())
-grid <- expand.grid(length = seq(3, 10, length.out = 60),
+grid <- expand.grid(x = seq(min(data$x), max(data$x), length.out = 60),
                     group = levels(data$group), exposure = 1)
 link <- predict(fit, grid, type = "link", se.fit = TRUE)
 grid <- transform(grid, expected = exp(link$fit),
                   lo = exp(link$fit - qnorm(0.975) * link$se.fit),
                   hi = exp(link$fit + qnorm(0.975) * link$se.fit))
-curve <- ggplot(grid, aes(length, expected, colour = group, linetype = group)) +
+curve <- ggplot(grid, aes(x, expected, colour = group, linetype = group)) +
   geom_ribbon(aes(ymin = lo, ymax = hi, fill = group), colour = NA,
               alpha = 0.2, show.legend = FALSE) +
   geom_line(linewidth = 0.9) +
@@ -899,8 +1000,9 @@ curve <- ggplot(grid, aes(length, expected, colour = group, linetype = group)) +
        colour = "Group", linetype = "Group")
 ratios <- subset(broom::tidy(fit, conf.int = TRUE, exponentiate = TRUE),
                  term != "(Intercept)")
-ratios$label <- c(length = "Word length (+1 letter)",
+ratios$label <- c(x = "Word length (+1 letter)",
                   groupChildren = "Children vs adults")[ratios$term]
+ratios$label[is.na(ratios$label)] <- ratios$term[is.na(ratios$label)]
 ratio <- ggplot(ratios, aes(estimate, label)) +
   geom_vline(xintercept = 1, linetype = 2, colour = grey) +
   geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = 0.15) +
@@ -922,7 +1024,11 @@ curve / ratio + plot_annotation(tag_levels = "A",
 Check residuals against fitted means and examine dispersion. The Pearson statistic divided by residual degrees of freedom is a rough check. Also consider zero inflation, dependence and mis-specified predictors. A simulated residual check can help assess a discrete outcome.
 
 ```{r poisson-check, fig.height=3.5, fig.alt="Count-model fit and dispersion"}
-fit <- glm(count ~ spray, family = poisson(), data = InsectSprays)
+# Inputs to change
+# y is a non-negative integer count and group is a factor.
+# Use the same predictors and offsets as in the model you are checking.
+data <- data.frame(group = factor(InsectSprays$spray), y = InsectSprays$count)
+fit <- glm(y ~ group, family = poisson(), data = data)
 check <- data.frame(expected = fitted(fit), residual = residuals(fit, type = "pearson"))
 dispersion <- sum(check$residual^2) / df.residual(fit)
 ggplot(check, aes(expected, residual)) +
@@ -943,18 +1049,22 @@ ggplot(check, aes(expected, residual)) +
 Show observed clusters alongside the fixed-effects trend. Predictions with `re.form = NA` omit cluster deviations in this linear mixed model. The band estimates uncertainty in the fixed-effects mean. It does not describe a new person or a future measurement.
 
 ```{r mixed, fig.height=3.5, fig.alt="Mixed-model trajectories and population predictions"}
-data <- transform(lme4::sleepstudy, Subject = factor(Subject))
-fit <- lme4::lmer(Reaction ~ Days + (Days | Subject), data = data)
-grid <- data.frame(Days = seq(min(data$Days), max(data$Days), length.out = 80))
-design <- model.matrix(~ Days, grid)
+# Inputs to change
+# id is the participant or cluster; x is numeric time or a predictor
+# varying within each id, and y is the numeric outcome.
+data <- data.frame(x = lme4::sleepstudy$Days, y = lme4::sleepstudy$Reaction,
+                   id = factor(lme4::sleepstudy$Subject))
+fit <- lme4::lmer(y ~ x + (x | id), data = data)
+grid <- data.frame(x = seq(min(data$x), max(data$x), length.out = 80))
+design <- model.matrix(~ x, grid)
 grid$expected <- predict(fit, newdata = grid, re.form = NA)
 se <- sqrt(diag(design %*% as.matrix(vcov(fit)) %*% t(design)))
 grid <- transform(grid, lo = expected - qnorm(0.975) * se,
                   hi = expected + qnorm(0.975) * se)
-ggplot(data, aes(Days, Reaction)) +
-  geom_ribbon(data = grid, aes(Days, ymin = lo, ymax = hi),
+ggplot(data, aes(x, y)) +
+  geom_ribbon(data = grid, aes(x, ymin = lo, ymax = hi),
               inherit.aes = FALSE, fill = "#D7DECD") +
-  geom_line(aes(group = Subject), colour = grey, alpha = 0.55, linewidth = 0.48) +
+  geom_line(aes(group = id), colour = grey, alpha = 0.55, linewidth = 0.48) +
   geom_line(data = grid, aes(y = expected), colour = olive, linewidth = 1.05) +
   labs(x = "Days of sleep restriction", y = "Reaction time (ms)",
        caption = "Grey: observed participant trajectories. Blue: fixed-effects mean and 95% Wald band.")
@@ -971,8 +1081,12 @@ ggplot(data, aes(Days, Reaction)) +
 Start with conditional fitted values and residuals. Use group panels when you suspect a cluster-specific pattern, and check model convergence and singularity separately. Random-effect estimates are shrunk, so their spread is not the raw spread of group means.
 
 ```{r mixed-check, fig.height=5.0, fig.alt="Mixed-model residual checks"}
-data <- lme4::sleepstudy
-fit <- lme4::lmer(Reaction ~ Days + (Days | Subject), data = data)
+# Inputs to change
+# id is the cluster, x is a within-cluster numeric predictor, and y is numeric.
+# Fit the same structure used in your final linear mixed model.
+data <- data.frame(x = lme4::sleepstudy$Days, y = lme4::sleepstudy$Reaction,
+                   id = factor(lme4::sleepstudy$Subject))
+fit <- lme4::lmer(y ~ x + (x | id), data = data)
 check <- transform(data, expected = fitted(fit), error = residuals(fit))
 res <- ggplot(check, aes(expected, error)) +
   geom_hline(yintercept = 0, colour = grey, linetype = 2) +
@@ -996,21 +1110,24 @@ res / qq + plot_annotation(tag_levels = "A")
 Use probabilities to communicate a binary outcome and show the denominator behind observed rates. Calculate model-based intervals on the logit scale, then back-transform endpoints.
 
 ```{r binary, fig.height=3.5, fig.alt="Observed proportions and binary predictions"}
+# Inputs to change
+# x is a numeric predictor and y must be coded 0 or 1.
+# Replace the simulation with one row per observation.
 set.seed(81)
-data <- data.frame(difficulty = rep(1:8, each = 24))
-data$correct <- rbinom(nrow(data), size = 1,
-                       prob = plogis(2.6 - 0.55 * data$difficulty))
-fit <- glm(correct ~ difficulty, data = data, family = binomial())
-observed <- aggregate(correct ~ difficulty, data, mean)
-grid <- data.frame(difficulty = seq(1, 8, length.out = 80))
+data <- data.frame(x = rep(1:8, each = 24))
+data$y <- rbinom(nrow(data), size = 1,
+                       prob = plogis(2.6 - 0.55 * data$x))
+fit <- glm(y ~ x, data = data, family = binomial())
+observed <- aggregate(y ~ x, data, mean)
+grid <- data.frame(x = seq(min(data$x), max(data$x), length.out = 80))
 link <- predict(fit, grid, type = "link", se.fit = TRUE)
 grid <- transform(grid, expected = plogis(link$fit),
                   lo = plogis(link$fit - qnorm(0.975) * link$se.fit),
                   hi = plogis(link$fit + qnorm(0.975) * link$se.fit))
-ggplot(grid, aes(difficulty, expected)) +
+ggplot(grid, aes(x, expected)) +
   geom_ribbon(aes(ymin = lo, ymax = hi), fill = "#D7DECD") +
   geom_line(colour = olive, linewidth = 0.9) +
-  geom_point(data = observed, aes(y = correct), size = 2.2, colour = ink) +
+  geom_point(data = observed, aes(y = y), size = 2.2, colour = ink) +
   scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
   labs(x = "Item difficulty", y = "Probability of a correct response",
        caption = "Simulated data. Dots: 24 observations per level. Band: pointwise 95% Wald intervals.")
@@ -1030,12 +1147,17 @@ ggplot(grid, aes(difficulty, expected)) +
 Label the records that matter and give the reason in the caption. Use coordinate limits to zoom while retaining the full data for computed layers. Use scale limits only when you intend to change the data seen by layers.
 
 ```{r annotate, fig.height=3.5, fig.alt="Labels, reference lines and zoom"}
-data <- transform(mtcars, model = rownames(mtcars))
-selected <- data[data$model %in% c("Toyota Corolla", "Merc 240D", "Cadillac Fleetwood"), ]
-ggplot(data, aes(wt, mpg)) +
-  geom_hline(yintercept = 20, linetype = 2, colour = grey) +
+# Inputs to change
+# x and y are numeric; label is the text for each observation.
+# Set which labels to show, the reference line and the visible ranges.
+data <- data.frame(x = mtcars$wt, y = mtcars$mpg, label = rownames(mtcars))
+labels_to_show <- c("Toyota Corolla", "Merc 240D", "Cadillac Fleetwood")
+reference_y <- 20
+selected <- data[data$label %in% labels_to_show, ]
+ggplot(data, aes(x, y)) +
+  geom_hline(yintercept = reference_y, linetype = 2, colour = grey) +
   geom_point(colour = olive, alpha = 0.65) +
-  ggrepel::geom_text_repel(data = selected, aes(label = model), seed = 23,
+  ggrepel::geom_text_repel(data = selected, aes(label = label), seed = 23,
                            size = 3.2, min.segment.length = 0) +
   coord_cartesian(xlim = c(1.5, 5.6), ylim = c(8, 36)) +
   labs(x = "Vehicle weight (1,000 lb)", y = "Fuel economy (mpg)",
@@ -1053,12 +1175,18 @@ ggplot(data, aes(wt, mpg)) +
 Name the plot you want to save. Start around 85 mm wide for a one-column figure and 170 mm for a two-column figure, then use the destination's dimensions. Vector PDF or SVG keeps lines and text sharp. Raster formats need an explicit resolution and background. Check font embedding if the venue requires it. The base PDF device is portable with standard fonts. A working Cairo device can embed supported fonts.
 
 ```{r compose, fig.height=3.85, fig.alt="Panel A plots iris measurements by species. Panel B compares petal lengths with boxplots."}
-base <- ggplot(iris, aes(Sepal.Length, Petal.Length))
+# Inputs to change
+# x and y are numeric; group is a categorical column.
+# Add your plot objects in the desired order, then set the output dimensions.
+data <- data.frame(x = iris$Sepal.Length, y = iris$Petal.Length,
+                   group = iris$Species)
+base <- ggplot(data, aes(x, y))
 points <- base +
-  geom_point(aes(colour = Species, shape = Species), alpha = 0.75) +
+  geom_point(aes(colour = group, shape = group), alpha = 0.75) +
   scale_colour_manual(values = three) +
-  labs(x = "Sepal length (cm)", y = "Petal length (cm)")
-distributions <- ggplot(iris, aes(Species, Petal.Length)) +
+  labs(x = "Sepal length (cm)", y = "Petal length (cm)",
+       colour = "Species", shape = "Species")
+distributions <- ggplot(data, aes(group, y)) +
   geom_boxplot(fill = "#DEE3D6", width = 0.52) +
   labs(x = NULL, y = "Petal length (cm)")
 figure <- points + distributions +
