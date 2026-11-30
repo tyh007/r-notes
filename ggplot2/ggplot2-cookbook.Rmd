@@ -1,0 +1,1172 @@
+---
+title: "ggplot2 Cookbook"
+description: "A searchable guide to choosing a statistical plot, with worked figures and reusable R code."
+lang: en-GB
+output:
+  html_document:
+    self_contained: true
+    theme: null
+    highlight: null
+    mathjax: null
+---
+
+<style>
+:root {
+  --paper: #F3EFE6;
+  --ink: #282A25;
+  --olive: #818C76;
+  --sand: #C3B19C;
+  --clay: #AF6951;
+  --muted: #57594F;
+  --rule: color-mix(in srgb, var(--sand) 62%, var(--paper));
+  --reading: 46rem;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); }
+body {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 6vw, 4.5rem) clamp(1.25rem, 5vw, 4rem);
+  font: 1.0625rem/1.65 system-ui, sans-serif;
+}
+h1, h2, h3 {
+  color: var(--ink);
+  font-family: Georgia, "Noto Serif CJK SC", serif;
+  font-weight: 400;
+  line-height: 1.15;
+}
+h1.title {
+  margin: 0 0 .45em;
+  font-size: clamp(2.75rem, 7.5vw, 5.75rem);
+  letter-spacing: -.056em;
+}
+h2 { margin: 0 0 1.15rem; font-size: clamp(1.9rem, 4vw, 3.1rem); letter-spacing: -.035em; }
+h3 { margin: 0 0 .65rem; font-size: clamp(1.45rem, 3vw, 2.05rem); letter-spacing: -.022em; }
+p, ol { max-width: var(--reading); }
+p { margin: 0 0 1rem; }
+a { color: inherit; text-decoration-color: var(--olive); text-underline-offset: .25em; }
+a:hover { text-decoration-color: var(--clay); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+[hidden] { display: none !important; }
+.intro { font-size: clamp(1.0625rem, 2vw, 1.3rem); color: var(--muted); }
+.cookbook-nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: 1.35rem 0 2.75rem; }
+.cookbook-nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; }
+.section.level2 { margin: 3.75rem 0; padding-top: 1.25rem; border-top: 1px solid var(--olive); }
+.section.level3 { margin-top: 1.75rem; }
+.gsearch {
+  max-width: var(--reading);
+  margin-bottom: 1.7rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--rule);
+  background: #EAECE2;
+}
+.gsearch label { display: block; margin-bottom: .35rem; font-size: .9rem; font-weight: 650; }
+.gsearch input {
+  width: 100%;
+  min-height: 44px;
+  padding: .5rem .7rem;
+  border: 1px solid var(--olive);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.search-note { margin: .45rem 0 0; color: var(--muted); font-size: .88rem; }
+#recipe-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 2.5rem; }
+.recipe-index { margin: 0; padding: 0; list-style: none; }
+.recipe-index li { padding: .65rem 0; border-top: 1px solid var(--rule); }
+.recipe-index a { font-size: .97rem; font-weight: 630; }
+.recipe-index small { display: block; color: var(--muted); font-size: .87rem; line-height: 1.4; }
+.recipe { margin-top: 1.7rem; padding: 1.4rem 0; border-top: 1px solid var(--rule); }
+.recipe img { display: block; max-width: 100%; height: auto; margin: 1rem 0; border: 1px solid var(--rule); }
+.recipe :is(.figure, figure) { margin: 1.2rem 0; }
+.recipe .figure p.caption, figcaption { font-size: .88rem; color: var(--muted); }
+[id] { scroll-margin-top: 1rem; }
+.data-kind { color: var(--muted); font-size: .9rem; }
+details { margin: 1rem 0; border: 1px solid var(--rule); background: #EBE3D7; }
+summary { min-height: 44px; padding: .6rem .85rem; cursor: pointer; font-size: .9rem; font-weight: 630; }
+details[open] > summary { border-bottom: 1px solid var(--rule); }
+.copy-r {
+  margin: .65rem .85rem 0;
+  min-height: 44px;
+  padding: .4rem .7rem;
+  border: 1px solid var(--olive);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.copy-r:hover { border-color: var(--ink); }
+pre { margin: .7rem 0 1rem; padding: .85rem; overflow: auto; background: #EBE3D7; font: .83rem/1.55 ui-monospace, monospace; }
+details pre { margin: 0; }
+:not(pre) > code { overflow-wrap: anywhere; font-size: .89em; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0 1.5rem; font-size: .9rem; }
+th, td { padding: .55rem .65rem; border-bottom: 1px solid var(--rule); vertical-align: top; text-align: left; }
+th { background: #EBE3D7; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 42rem) {
+  #recipe-lists { grid-template-columns: minmax(0, 1fr); }
+  .section.level2 { margin: 2.75rem 0; }
+  th, td { padding: .4rem .28rem; overflow-wrap: anywhere; }
+}
+@media print {
+  .gsearch, .cookbook-nav, .copy-r { display: none; }
+  #recipe-lists .plot-list[hidden], .recipe-index li[hidden] { display: block !important; }
+  pre { white-space: pre-wrap; }
+  .recipe img { max-height: 125mm; width: auto; break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+}
+</style>
+
+<main id="cookbook">
+<p class="intro">Find a plot by question, chart type or R function. Each recipe pairs a worked figure with reusable code and notes on how to read it.</p>
+<nav class="cookbook-nav" aria-label="Cookbook">
+  <a id="field-notes-link" href="/writing" hidden>← Field Notes</a>
+  <a href="#find-a-plot">Browse recipes</a>
+  <a href="#setup-and-plot-grammar">Set up R</a>
+  <a href="ggplot2-cookbook.Rmd" download>Download R Markdown</a>
+</nav>
+
+## Find a plot {#find-a-plot}
+
+<div class="gsearch" id="plot-search" hidden>
+<label for="plot-query">Search recipes</label>
+<input id="plot-query" type="search" placeholder="Try ANCOVA, geom_ribbon, or paired" aria-controls="recipe-lists">
+<p class="search-note" id="match-count" role="status"></p>
+</div>
+<div id="recipe-lists">
+
+<div class="plot-list"><h3>Explore data</h3><ul class="recipe-index">
+<li data-search="geom_bar"><a href="#counts">Counts and within-group proportions</a> <small>Compare category frequencies or shares</small></li>
+<li data-search="geom_histogram"><a href="#one-dist">Histograms, densities and frequency polygons</a> <small>See the shape of a numeric variable</small></li>
+<li data-search="geom_boxplot"><a href="#box-violin">Boxplots, violins and raw observations</a> <small>See spread and individual scores by group</small></li>
+<li data-search="geom_ecdf"><a href="#ecdf">Cumulative distributions for rank-based comparisons</a> <small>Compare ranks, quantiles or distributions</small></li>
+<li data-search="geom_point"><a href="#scatter">Scatterplots, correlation and overplotting</a> <small>Inspect association or repeated coordinate pairs</small></li>
+<li data-search="geom_bin_2d"><a href="#dense">Binned scatterplots</a> <small>Show thousands of overlapping observations</small></li>
+<li data-search="facet_wrap"><a href="#facets">Faceted comparisons</a> <small>Compare groups with aligned panels</small></li>
+<li data-search="geom_line"><a href="#trajectories">Paired observations and trajectories</a> <small>Show pairing or follow the same unit</small></li>
+<li data-search="geom_line"><a href="#mean-trends">Group means over ordered occasions</a> <small>Show summaries over ordered occasions</small></li>
+<li data-search="log"><a href="#transform">Raw and log-transformed outcomes</a> <small>Compare raw and log outcome distributions</small></li>
+<li data-search="cor"><a href="#predictor-correlation">Predictor correlation heatmap</a> <small>Screen correlations among predictors</small></li>
+</ul></div>
+<div class="plot-list"><h3>Show test results and comparisons</h3><ul class="recipe-index">
+<li data-search="stat_function"><a href="#probability">Probability and sampling distributions</a> <small>Show probability or sampling variation</small></li>
+<li data-search="histogram"><a href="#sampling">Sampling and permutation distributions</a> <small>Show an observed statistic against the null</small></li>
+<li data-search="stat_summary"><a href="#mean-ci">Group means and 95% confidence intervals</a> <small>Estimate independent group means</small></li>
+<li data-search="t.test"><a href="#contrasts">Differences in means and planned contrasts</a> <small>Show differences with confidence intervals</small></li>
+<li data-search="geom_tile"><a href="#contingency">Contingency tables and Pearson residuals</a> <small>Locate departures from independence</small></li>
+<li data-search="emmeans"><a href="#factorial">Factorial ANOVA interaction plots</a> <small>Show estimated means and an interaction</small></li>
+<li data-search="geom_col"><a href="#grouped-bars">Grouped estimates and aligned error bars</a> <small>Draw precomputed group estimates as bars</small></li>
+<li data-search="repeated-measures ANOVA"><a href="#repeated-effects">Within-person condition effects</a> <small>Compare conditions within participants</small></li>
+</ul></div>
+<div class="plot-list"><h3>Communicate models and check fit</h3><ul class="recipe-index">
+<li data-search="geom_smooth"><a href="#regression">Linear fit and prediction intervals</a> <small>Show a linear fit and two kinds of interval</small></li>
+<li data-search="lm"><a href="#adjusted">Adjusted predictions and ANCOVA</a> <small>Show covariate-adjusted means</small></li>
+<li data-search="broom"><a href="#coefficients">Regression coefficients and intervals</a> <small>Show adjusted regression coefficients</small></li>
+<li data-search="geom_qq"><a href="#diagnostics">Linear-model diagnostic panels</a> <small>Check residuals, spread and influence</small></li>
+<li data-search="glm"><a href="#poisson">Poisson predictions for counts or rates</a> <small>Show expected counts by group</small></li>
+<li data-search="offset"><a href="#poisson-curve">Poisson prediction curves and count ratios</a> <small>Show a count trend or rate ratio</small></li>
+<li data-search="Pearson residual"><a href="#poisson-check">Count-model fit and dispersion</a> <small>Check dispersion in a count model</small></li>
+<li data-search="lme4"><a href="#mixed">Mixed-model trajectories and population predictions</a> <small>Show cluster trajectories and overall fit</small></li>
+<li data-search="lme4"><a href="#mixed-check">Mixed-model residual checks</a> <small>Check a mixed model’s conditional residuals</small></li>
+<li data-search="logistic regression"><a href="#binary">Observed proportions and binary predictions</a> <small>Show the probability of a binary outcome</small></li>
+</ul></div>
+<div class="plot-list"><h3>Polish and export</h3><ul class="recipe-index">
+<li data-search="annotate"><a href="#annotate">Labels, reference lines and zoom</a> <small>Label selected points and zoom</small></li>
+<li data-search="patchwork"><a href="#compose">Multi-panel figures and export</a> <small>Build an A/B figure and save it</small></li>
+</ul></div>
+</div>
+## Setup and plot grammar {#setup-and-plot-grammar}
+
+Run the shared setup once in a fresh R session, then run any recipe. Each recipe defines or loads its own data. The examples use built-in datasets or generate their own data with a fixed random seed.
+
+Use ggplot2 4.0 or later. Install the packages once. Rendering the document also requires Pandoc, included with RStudio. Install `svglite` if you plan to run the optional SVG export.
+
+```r
+install.packages(c(
+  "rmarkdown", "ggplot2", "patchwork", "scales", "broom", "emmeans",
+  "afex", "lme4", "ggrepel", "ragg"
+))
+```
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  fig.width = 7, fig.height = 3.5, fig.retina = 1.5,
+  out.width = "100%", dev = "ragg_png", dpi = 120,
+  warning = TRUE, message = FALSE, error = FALSE
+)
+```
+
+```{r shared-style, class.source="shared-style"}
+library(ggplot2)
+library(patchwork)
+
+paper <- "#F3EFE6"
+ink <- "#282A25"
+grey <- "#57594F"
+olive <- "#5B694F"
+clay <- "#AF6951"
+two <- c(olive, clay)
+three <- c(olive, clay, "#44463F")
+four <- c(three, "#C3B19C")
+
+theme_set(
+  theme_minimal(base_size = 11, base_family = "sans") +
+    theme(
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      panel.grid.major.y = element_line(colour = "#D8D1C5"),
+      axis.title = element_text(colour = ink),
+      axis.text = element_text(colour = ink),
+      legend.position = "bottom",
+      plot.caption.position = "plot",
+      plot.caption = element_text(hjust = 0, colour = grey, size = 8),
+      plot.background = element_rect(fill = paper, colour = NA)
+    )
+)
+```
+
+| To change | Use |
+|---|---|
+| Which column determines an appearance | Map it inside `aes()`, such as `aes(colour = condition)`. |
+| One appearance for a whole layer | Set it outside `aes()`, such as `geom_point(colour = olive)`. |
+| Which observations connect | Set `aes(group = id)` within the line layer. Add `colour`, `shape` or `linetype` when the grouping should be visible. |
+| Which data a layer uses | Pass its own `data =`. Use `inherit.aes = FALSE` and provide all needed mappings when columns differ. |
+| Category order or legend names | Set factor levels or `scale_*_discrete(limits = ...)`. Use `labs()` for legible units and legend headings. |
+| Dodge aligned intervals and marks | Reuse the same `position_dodge(width = ...)` for layers and map the same grouping variable. |
+| Display range | Use `coord_cartesian()` to retain data used to compute the layers. |
+| Grouped or repeated data | Keep one row per unit and occasion, with an ID column. Build separate summary data with one row per displayed combination. |
+| Missing values and sample sizes | Count missing values per group, state any exclusions, and keep denominators visible. Use matching rows across models when comparing fit. |
+
+## Read the intervals
+
+| Mark | What it describes | How to label it |
+|---|---|---|
+| SD bar | Spread of observations in a group | “Mean ± 1 SD” |
+| SE bar | Estimated standard error of a statistic | “Mean ± 1 SE” |
+| Confidence interval | Uncertainty about a specified mean, contrast or fitted parameter | “Pointwise 95% CI” or “95% Bonferroni-adjusted CI” |
+| Prediction interval | Range for a new outcome under a fitted model | “95% prediction interval for a new observation” |
+
+A group CI does not answer whether groups differ. Plot the contrast and its interval. For a paired or clustered design, use uncertainty that accounts for the dependence. Give the outcome units, sample or denominator, and fitted reference values in the figure or caption.
+
+
+
+## Explore data {#explore-data}
+
+::: {.recipe}
+
+### Counts and within-group proportions {#counts}
+
+[**Data** · Two categorical variables]{.data-kind}
+
+Use dodged bars for absolute frequencies and 100% stacks to compare composition. Name the denominator in the caption. Use `geom_bar()` on one row per observation and `geom_col()` on precomputed counts or proportions.
+
+```{r counts, fig.height=5.0, fig.alt="Dodged counts and stacked shares of people by Titanic class and survival status."}
+housing <- as.data.frame(Titanic)
+counts <- aggregate(Freq ~ Class + Survived, housing, sum)
+names(counts) <- c("class", "survived", "n")
+bars <- ggplot(counts, aes(class, n, fill = survived)) +
+  scale_fill_manual(values = c(No = olive, Yes = clay)) +
+  labs(x = "Passenger class or crew", fill = "Survived")
+(bars + geom_col(position = "dodge") + labs(y = "People (count)")) /
+  (bars + geom_col(position = "fill") +
+     scale_y_continuous(labels = scales::label_percent()) +
+     labs(y = "Share within class",
+          caption = "Each stack uses the total within that class or crew."))
+```
+
+:::
+
+::: {.recipe}
+
+### Histograms, densities and frequency polygons {#one-dist}
+
+[**Data** · One numeric variable or numeric by group]{.data-kind}
+
+Use meaningful bin widths and compare groups with common breaks. Use density or a density-scaled frequency polygon to compare shape across different sample sizes. Density is area-scaled and the smoothing bandwidth matters.
+
+```{r one-dist, fig.height=7.1, fig.alt="Histograms, densities and frequency polygons"}
+histogram <- ggplot(faithful, aes(waiting)) +
+  geom_histogram(binwidth = 5, boundary = 0, fill = olive, colour = paper) +
+  labs(x = "Waiting time (min)", y = "Eruptions (count)")
+densities <- ggplot(iris, aes(Sepal.Length, colour = Species)) +
+  geom_density(aes(linetype = Species), bw = 0.3, linewidth = 0.8) +
+  scale_colour_manual(values = three) +
+  labs(x = "Sepal length (cm)", y = "Density",
+       colour = "Species", linetype = "Species")
+# Same data on a binned scale
+frequency <- ggplot(iris, aes(Sepal.Length, after_stat(density), colour = Species)) +
+  geom_freqpoly(aes(linetype = Species), binwidth = 0.3, boundary = 0) +
+  scale_colour_manual(values = three) +
+  labs(x = "Sepal length (cm)", y = "Density",
+       colour = "Species", linetype = "Species")
+histogram / densities / frequency
+```
+
+:::
+
+::: {.recipe}
+
+### Boxplots, violins and raw observations {#box-violin}
+
+[**Data** · Numeric outcome by independent group]{.data-kind}
+
+Use raw points to show sample size and overlap. A box shows the median and middle 50%. Its whiskers usually reach the most extreme values within 1.5 IQR of the hinges. A violin shows a smoothed distribution and works best with adequate sample sizes.
+
+```{r box-violin, fig.height=3.5, fig.alt="Boxplots, violins and raw observations"}
+ggplot(PlantGrowth, aes(group, weight)) +
+  geom_violin(fill = "#DEE3D6", colour = NA, trim = TRUE) +
+  geom_boxplot(width = 0.18, outlier.shape = NA, linewidth = 0.45) +
+  geom_point(position = position_jitter(width = 0.08, height = 0, seed = 8),
+             colour = olive, alpha = 0.8, size = 1.6) +
+  scale_x_discrete(labels = c(ctrl = "Control", trt1 = "Treatment 1",
+                              trt2 = "Treatment 2")) +
+  labs(x = NULL, y = "Dried plant weight (dataset units)")
+```
+
+:::
+
+::: {.recipe}
+
+### Cumulative distributions for rank-based comparisons {#ecdf}
+
+[**Data** · Numeric outcome by independent group]{.data-kind}
+
+Use an empirical cumulative distribution to see the fraction at or below any value, including ties. Rank-based tests can detect broader distribution differences. A median-shift interpretation needs additional shape assumptions.
+
+```{r ecdf, fig.height=3.5, fig.alt="Cumulative distributions for rank-based comparisons"}
+ggplot(PlantGrowth, aes(weight, colour = group, linetype = group)) +
+  stat_ecdf(geom = "step", linewidth = 0.75) +
+  scale_colour_manual(values = three) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = "Dried plant weight (dataset units)", y = "At or below this weight",
+       colour = "Group", linetype = "Group")
+```
+
+:::
+
+::: {.recipe}
+
+### Scatterplots, correlation and overplotting {#scatter}
+
+[**Data** · Two numeric variables]{.data-kind}
+
+Inspect shape, leverage points and spread before quoting Pearson or Spearman correlation. Use transparency for overlapping points and size by frequency for repeated discrete pairs. Add jitter only if a small display displacement will be interpretable.
+
+```{r scatter, fig.height=5.2, fig.alt="Scatterplots, correlation and overplotting"}
+# Use method = "spearman" for rank correlation.
+r <- cor(iris$Sepal.Length, iris$Petal.Length, method = "pearson")
+pair <- ggplot(iris, aes(Sepal.Length, Petal.Length)) +
+  labs(x = "Sepal length (cm)", y = "Petal length (cm)")
+(pair + geom_point(colour = olive, alpha = 0.55, size = 2) +
+   labs(subtitle = sprintf("All species pooled | Pearson r = %.2f", r))) /
+  (pair + geom_count(colour = olive, alpha = 0.75) +
+     scale_size_area(max_size = 6, breaks = 1:3) + labs(size = "Observations"))
+```
+
+:::
+
+::: {.recipe}
+
+### Binned scatterplots {#dense}
+
+[**Data** · Many observations on two numeric axes]{.data-kind}
+
+Use two-dimensional bins when points merge into an unreadable mass. Set bin widths in meaningful units. The colour scale represents counts, and empty bins have no tile.
+
+```{r dense, fig.height=3.5, fig.alt="Binned scatterplots"}
+set.seed(42)
+data <- data.frame(x = rnorm(5000))
+data$y <- 0.75 * data$x + rnorm(nrow(data), sd = 0.7)
+ggplot(data, aes(x, y)) +
+  geom_bin_2d(binwidth = c(0.25, 0.25)) +
+  scale_fill_viridis_c(name = "Count") +
+  labs(x = "Predictor (simulated units)", y = "Outcome (simulated units)")
+```
+
+:::
+
+::: {.recipe}
+
+### Faceted comparisons {#facets}
+
+[**Data** · Multiple groups or panels]{.data-kind}
+
+Facet when separate groups are hard to read in one panel. Keep scales fixed for direct comparisons. Free scales can reveal within-panel shape and make between-panel comparisons of levels or slopes harder.
+
+```{r facets, fig.height=3.3, fig.alt="Faceted comparisons"}
+ggplot(iris, aes(Sepal.Length, Petal.Length)) +
+  geom_point(colour = olive, alpha = 0.65) +
+  geom_smooth(method = "lm", formula = y ~ x, colour = clay, se = FALSE) +
+  facet_wrap(vars(Species), nrow = 1) +
+  labs(x = "Sepal length (cm)", y = "Petal length (cm)")
+```
+
+:::
+
+::: {.recipe}
+
+### Paired observations and trajectories {#trajectories}
+
+[**Data** · Repeated numeric outcomes by participant]{.data-kind}
+
+Connect repeated observations from the same unit. For two time points, a companion plot of within-person changes can make the paired contrast easier to see. In longitudinal data, an omitted visit can leave a line spanning a gap.
+
+```{r trajectories, fig.height=3.5, fig.alt="Paired observations and trajectories"}
+paired <- transform(sleep, person = ID,
+                    condition = factor(group, labels = c("Drug 1", "Drug 2")))
+ggplot(paired, aes(condition, extra, group = person)) +
+  geom_line(colour = olive, alpha = 0.45, linewidth = 0.6) +
+  geom_point(colour = olive, size = 1.9) +
+  labs(x = NULL, y = "Additional sleep (hours)",
+       caption = "Each line connects the same participant across treatments.")
+```
+
+:::
+
+::: {.recipe}
+
+### Group means over ordered occasions {#mean-trends}
+
+[**Data** · Repeated or ordered measurements]{.data-kind}
+
+Use a line for an ordered predictor. Show SD if the question is how dispersed observations are. For inference about change in repeated data, estimate contrasts with a method that accounts for pairing. The SD bars below are descriptive.
+
+```{r mean-trends, fig.height=3.5, fig.alt="Group means over ordered occasions"}
+data <- transform(ChickWeight, Diet = factor(Diet))
+data <- subset(data, Time %in% c(0, 6, 12, 18))
+summary <- aggregate(weight ~ Time + Diet, data,
+                     function(values) c(mean = mean(values), sd = sd(values)))
+summary <- cbind(summary[c("Time", "Diet")], as.data.frame(summary$weight))
+ggplot(summary, aes(Time, mean, group = Diet, colour = Diet, linetype = Diet)) +
+  geom_errorbar(aes(ymin = mean - sd, ymax = mean + sd),
+                width = 0.6, alpha = 0.45) +
+  geom_line(linewidth = 0.8) +
+  geom_point(aes(shape = Diet), size = 2.3) +
+  scale_x_continuous(breaks = c(0, 6, 12, 18)) +
+  scale_colour_manual(values = four) +
+  labs(x = "Day", y = "Mean chick weight (g)", colour = "Diet",
+       linetype = "Diet", shape = "Diet",
+       caption = "Bars show ±1 SD within each diet and day. Available cases at each visit.")
+```
+
+:::
+
+::: {.recipe}
+
+### Raw and log-transformed outcomes {#transform}
+
+[**Data** · Positive skewed outcome]{.data-kind}
+
+Use a raw/log comparison to see how a planned transformation changes the distribution. Transforming the outcome in a model changes the estimand. A log-scaled display does not refit an existing model. Exclude or handle zeros and negative values explicitly before logging.
+
+```{r transform, fig.height=3.5, fig.alt="Raw and log-transformed outcomes"}
+set.seed(32)
+times <- data.frame(rt = rlnorm(400, log(500), 0.45))
+raw <- ggplot(times, aes(rt)) +
+  geom_histogram(binwidth = 70, boundary = 0, fill = olive, colour = paper) +
+  labs(x = "Response time (ms)", y = "Observations")
+logged <- ggplot(times, aes(log10(rt))) +
+  geom_histogram(binwidth = 0.07, boundary = 0, fill = olive, colour = paper) +
+  labs(x = "log10 response time (ms)", y = "Observations")
+raw + logged + plot_annotation(tag_levels = "A")
+```
+
+:::
+
+::: {.recipe}
+
+### Predictor correlation heatmap {#predictor-correlation}
+
+[**Data** · Several numeric predictors]{.data-kind}
+
+Use a heatmap to screen pairwise relationships. Pairwise correlations do not capture all forms of collinearity. Check the fitted model as well. Use a fixed scale from −1 to 1 and state the sample used for the correlations.
+
+```{r predictor-correlation, fig.height=5.15, fig.alt="Predictor correlation heatmap"}
+variables <- mtcars[c("mpg", "disp", "hp", "wt", "qsec")]
+variables <- variables[complete.cases(variables), ]
+names(variables) <- c("Fuel economy", "Displacement", "Horsepower", "Weight", "¼-mile time")
+correlations <- as.data.frame(as.table(cor(variables)), responseName = "r")
+ggplot(correlations, aes(Var1, Var2, fill = r)) +
+  geom_tile(colour = paper, linewidth = 0.7) +
+  geom_text(aes(label = sprintf("%.2f", r)), size = 3.1) +
+  scale_fill_gradient2(low = "#677960", mid = paper, high = "#C08068",
+                       limits = c(-1, 1), name = "Pearson r") +
+  scale_x_discrete(guide = guide_axis(angle = 30)) +
+  coord_equal() +
+  labs(x = NULL, y = NULL, caption = "Same complete cases used for every cell.")
+```
+
+:::
+
+
+## Show test results and comparisons {#show-test-results-and-comparisons}
+
+::: {.recipe}
+
+### Probability and sampling distributions {#probability}
+
+[**Data** · Theoretical distributions and simulated estimates]{.data-kind}
+
+For a discrete distribution, plot probability mass with `geom_col()` and label the event. For a continuous distribution, probability is the area under the density curve over an interval. A simulated sampling distribution shows how an estimate varies across samples of the same size.
+
+```{r probability, fig.height=5.8, fig.alt="Panel A highlights a binomial upper tail. Panel B overlays a normal approximation on a simulated sampling distribution."}
+possible <- data.frame(successes = 0:12)
+possible$probability <- dbinom(possible$successes, size = 12, prob = 0.35)
+possible$event <- ifelse(possible$successes >= 7, "At least 7", "0 to 6")
+tail_probability <- pbinom(6, size = 12, prob = 0.35, lower.tail = FALSE)
+mass <- ggplot(possible, aes(successes, probability, fill = event)) +
+  geom_col(width = 0.82) +
+  scale_x_continuous(breaks = 0:12) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_fill_manual(values = c("0 to 6" = olive, "At least 7" = clay)) +
+  labs(x = "Successes out of 12 trials", y = "Probability mass", fill = NULL,
+       caption = sprintf("Binomial model with p = 0.35. P(X ≥ 7) = %.3f.", tail_probability))
+
+set.seed(71)
+sample_means <- replicate(3500, mean(rexp(25, rate = 1)))
+sampling <- ggplot(data.frame(estimate = sample_means), aes(estimate)) +
+  geom_histogram(aes(y = after_stat(density)), binwidth = 0.07,
+                 fill = "#D7DECD", colour = paper) +
+  stat_function(fun = dnorm, args = list(mean = 1, sd = 1 / sqrt(25)),
+                colour = olive, linewidth = 0.9) +
+  labs(x = "Sample mean", y = "Density",
+       caption = "Simulated means of 25 exponential draws. Line: normal approximation.")
+mass / sampling + plot_annotation(tag_levels = "A")
+```
+
+:::
+
+::: {.recipe}
+
+### Sampling and permutation distributions {#sampling}
+
+[**Data** · Simulated statistics]{.data-kind}
+
+Use simulated sampling distributions to illustrate variation across samples. Use a permutation distribution to show the null distribution under exchangeability. For paired or clustered designs, use permutations that respect the design. The example counts extreme shuffles in both tails and uses a plus-one Monte Carlo adjustment, which keeps the estimated p-value above zero.
+
+```{r sampling, fig.height=3.5, fig.alt="Sampling and permutation distributions"}
+set.seed(13)
+group_a <- PlantGrowth$weight[PlantGrowth$group == "ctrl"]
+group_b <- PlantGrowth$weight[PlantGrowth$group == "trt2"]
+observed <- mean(group_b) - mean(group_a)
+pooled <- c(group_a, group_b)
+null <- replicate(2499, {
+  shuffled <- sample(pooled)
+  mean(shuffled[-seq_along(group_a)]) - mean(shuffled[seq_along(group_a)])
+})
+mc_p <- (1 + sum(abs(null) >= abs(observed))) / (1 + length(null))
+ggplot(data.frame(difference = null), aes(difference)) +
+  geom_histogram(binwidth = 0.1, boundary = 0, fill = "#D1D9C7", colour = paper) +
+  geom_vline(xintercept = c(-1, 1) * abs(observed), colour = clay,
+             linetype = 2, linewidth = 0.8) +
+  labs(x = "Permuted difference in mean weights", y = "Permutations (count)",
+       caption = sprintf("Dashed lines mark ±|observed difference|. Monte Carlo p = %.3f.", mc_p))
+```
+
+:::
+
+::: {.recipe}
+
+### Group means and 95% confidence intervals {#mean-ci}
+
+[**Data** · Numeric outcome by independent group]{.data-kind}
+
+Use means and intervals when the population mean is the target. Label uncertainty explicitly. The pointwise t intervals below estimate separate group means. A two-group difference has its own interval.
+
+```{r mean-ci, fig.height=3.5, fig.alt="Group means and 95% confidence intervals"}
+mean_ci <- function(values) {
+  centre <- mean(values)
+  margin <- qt(0.975, df = length(values) - 1) * sd(values) / sqrt(length(values))
+  data.frame(y = centre, ymin = centre - margin, ymax = centre + margin)
+}
+ggplot(PlantGrowth, aes(group, weight)) +
+  geom_point(position = position_jitter(width = 0.09, height = 0, seed = 5),
+             colour = olive, alpha = 0.38, size = 1.7) +
+  stat_summary(fun.data = mean_ci, geom = "pointrange", colour = ink) +
+  labs(x = "Group", y = "Dried plant weight (dataset units)",
+       caption = "Black points and bars show group means and pointwise 95% t intervals.")
+```
+
+:::
+
+::: {.recipe}
+
+### Differences in means and planned contrasts {#contrasts}
+
+[**Data** · Estimated effects and intervals]{.data-kind}
+
+Use this when the scientific question is about a difference. State its direction. For a paired study, obtain the interval from the within-person differences. Use Bonferroni here to match the worked ANOVA examples. State the comparisons included in the adjustment.
+
+```{r contrasts, fig.height=3.5, fig.alt="Differences in means and planned contrasts"}
+oneway <- lm(weight ~ group, data = PlantGrowth)
+means <- emmeans::emmeans(oneway, ~ group)
+diffs <- as.data.frame(confint(pairs(means, reverse = TRUE), adjust = "bonferroni"))
+ggplot(diffs, aes(estimate, reorder(contrast, estimate))) +
+  geom_vline(xintercept = 0, colour = grey, linetype = 2) +
+  geom_errorbar(aes(xmin = lower.CL, xmax = upper.CL), width = 0.15) +
+  geom_point(colour = olive, size = 2.6) +
+  labs(x = "Estimated difference in dried weight (dataset units)", y = NULL,
+       caption = "95% Bonferroni-adjusted confidence intervals for all pairwise contrasts.")
+```
+
+:::
+
+::: {.recipe}
+
+### Contingency tables and Pearson residuals {#contingency}
+
+[**Data** · Two categorical variables]{.data-kind}
+
+The [counts recipe](#counts) compares raw counts and shares. Here the tiles show which combinations contribute most to the chi-square statistic. Positive residuals indicate more observations than expected under independence. Counts remain visible. Sparse expected counts call for a suitable alternative test and careful interpretation.
+
+```{r contingency, fig.height=4.2, fig.alt="Contingency tables and Pearson residuals"}
+hair_eye <- margin.table(HairEyeColor, c(1, 2))
+chi <- chisq.test(hair_eye)
+cells <- as.data.frame(as.table(chi$residuals), responseName = "residual")
+cells$observed <- as.vector(chi$observed)
+ggplot(cells, aes(Eye, Hair, fill = residual)) +
+  geom_tile(colour = paper, linewidth = 0.8) +
+  geom_text(aes(label = observed), colour = ink, size = 4) +
+  scale_fill_gradient2(low = "#677960", mid = paper, high = "#C08068",
+                       midpoint = 0, name = "Pearson\nresidual") +
+  coord_equal() +
+  labs(x = "Eye colour", y = "Hair colour", caption = "Labels show observed cell counts, pooled across the recorded sex categories.")
+```
+
+:::
+
+::: {.recipe}
+
+### Factorial ANOVA interaction plots {#factorial}
+
+[**Data** · Numeric outcome by two categorical predictors]{.data-kind}
+
+Use model-based cell means and intervals. Choose the x-axis factor to match the comparison you want readers to make. The interaction is a difference of differences. Use a planned contrast to quantify it.
+
+```{r factorial, fig.height=3.5, fig.alt="Factorial ANOVA interaction plots"}
+data <- transform(ToothGrowth, dose = factor(dose))
+fit <- lm(len ~ dose * supp, data = data)
+means <- as.data.frame(confint(emmeans::emmeans(fit, ~ dose * supp)))
+ggplot(means, aes(dose, emmean, colour = supp, shape = supp, group = supp)) +
+  geom_line(aes(linetype = supp), linewidth = 0.75) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL), width = 0.09) +
+  geom_point(size = 2.7) +
+  scale_colour_manual(values = two) +
+  labs(x = "Vitamin C dose (mg/day)", y = "Estimated tooth length",
+       colour = "Delivery", shape = "Delivery", linetype = "Delivery",
+       caption = "Pointwise 95% model-based confidence intervals for cell means.")
+```
+
+:::
+
+::: {.recipe}
+
+### Grouped estimates and aligned error bars {#grouped-bars}
+
+[**Data** · Precomputed summaries by two categories]{.data-kind}
+
+Use bars with a meaningful zero. For a continuous outcome, prefer a point and interval when the key task is reading estimates. If you use grouped bars, reuse the same dodge specification for bars and intervals.
+
+```{r grouped-bars, fig.height=3.5, fig.alt="Grouped estimates and aligned error bars"}
+data <- transform(ToothGrowth, dose = factor(dose))
+fit <- lm(len ~ dose * supp, data = data)
+means <- as.data.frame(confint(emmeans::emmeans(fit, ~ dose * supp)))
+dodge <- position_dodge(width = 0.74)
+ggplot(means, aes(dose, emmean, fill = supp)) +
+  geom_col(position = dodge, width = 0.65) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                position = dodge, width = 0.12) +
+  scale_fill_manual(values = two) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.07))) +
+  labs(x = "Vitamin C dose (mg/day)", y = "Estimated tooth length",
+       fill = "Delivery", caption = "Pointwise 95% model-based confidence intervals.")
+```
+
+:::
+
+::: {.recipe}
+
+### Within-person condition effects {#repeated-effects}
+
+[**Data** · Several conditions measured on the same people]{.data-kind}
+
+When conditions repeat within a person, compare conditions within person. This example uses a balanced repeated-measures ANOVA. Check sphericity for the omnibus test when there are three or more conditions. Use `summary(fit)` to inspect Mauchly’s test and corrected results. For data with missing visits, clustering at multiple levels or more complex covariance, use a model suited to that design.
+
+```{r repeated-effects, fig.height=3.5, fig.alt="Within-person condition effects"}
+set.seed(10)
+data <- expand.grid(id = factor(seq_len(18)),
+                    condition = factor(c("Quiet", "Music", "Speech"),
+                                       levels = c("Quiet", "Music", "Speech")))
+person <- rnorm(nlevels(data$id), sd = 1.2)
+data$score <- 10 + person[data$id] +
+  c(0, -0.25, -0.9)[data$condition] + rnorm(nrow(data), sd = 0.6)
+fit <- afex::aov_ez(id = "id", dv = "score", data = data,
+                    within = "condition")
+# summary(fit) gives Mauchly’s test and sphericity corrections.
+contrasts <- as.data.frame(confint(pairs(emmeans::emmeans(fit, ~ condition),
+                                        reverse = TRUE), adjust = "bonferroni"))
+ggplot(contrasts, aes(estimate, reorder(contrast, estimate))) +
+  geom_vline(xintercept = 0, colour = grey, linetype = 2) +
+  geom_errorbar(aes(xmin = lower.CL, xmax = upper.CL), width = 0.15) +
+  geom_point(colour = olive, size = 2.5) +
+  labs(x = "Estimated within-person score difference", y = NULL,
+       caption = "Simulated complete data. 95% Bonferroni-adjusted confidence intervals.")
+```
+
+:::
+
+
+## Communicate models and check fit {#communicate-models-and-check-fit}
+
+::: {.recipe}
+
+### Linear fit and prediction intervals {#regression}
+
+[**Data** · Numeric outcome by numeric predictor]{.data-kind}
+
+For a quick linear fit, use `geom_smooth(method = "lm", formula = y ~ x)`. Its default band is for the mean. The explicit prediction grid below shows the mean band and the wider band for a new individual outcome under the model. The fit and bands are pointwise. Restrict the prediction grid to supported values unless extrapolation is intended and explained.
+
+```{r regression, fig.height=3.5, fig.alt="Linear fit and prediction intervals"}
+fit <- lm(dist ~ speed, data = cars)
+grid <- data.frame(speed = seq(min(cars$speed), max(cars$speed), length.out = 100))
+ci <- predict(fit, grid, interval = "confidence")
+pi <- predict(fit, grid, interval = "prediction")
+grid <- transform(grid, expected = ci[, "fit"], lo = ci[, "lwr"], hi = ci[, "upr"],
+                  pred_lo = pi[, "lwr"], pred_hi = pi[, "upr"])
+ggplot(cars, aes(speed, dist)) +
+  geom_ribbon(data = grid, aes(speed, ymin = pred_lo, ymax = pred_hi),
+              inherit.aes = FALSE, fill = "#E6E9DF") +
+  geom_ribbon(data = grid, aes(speed, ymin = lo, ymax = hi),
+              inherit.aes = FALSE, fill = "#C3CEB9") +
+  geom_point(colour = ink, alpha = 0.55, size = 1.8) +
+  geom_line(data = grid, aes(y = expected), colour = olive, linewidth = 0.9) +
+  labs(x = "Speed (mph)", y = "Stopping distance (ft)",
+       caption = "Pointwise 95% intervals. Dark band: mean. Pale band: new observation.")
+```
+
+:::
+
+::: {.recipe}
+
+### Adjusted predictions and ANCOVA {#adjusted}
+
+[**Data** · Numeric outcome by group and covariate]{.data-kind}
+
+Plot predictions from the fitted model with other predictors held at stated values. If your question targets an average over a population, average predictions over the relevant covariate distribution. Restrict between-group comparisons to common support.
+
+```{r adjusted, fig.height=3.5, fig.alt="Adjusted predictions and ANCOVA"}
+data <- transform(mtcars, transmission = factor(am, labels = c("Automatic", "Manual")))
+fit <- lm(mpg ~ wt * transmission + hp, data = data)
+ranges <- lapply(split(data$wt, data$transmission), range)
+lo <- max(vapply(ranges, min, numeric(1)))
+hi <- min(vapply(ranges, max, numeric(1)))
+hp_ref <- median(data$hp)
+grid <- expand.grid(wt = seq(lo, hi, length.out = 60),
+                    transmission = levels(data$transmission), hp = hp_ref)
+interval <- predict(fit, grid, interval = "confidence")
+grid <- cbind(grid, as.data.frame(interval))
+ggplot(grid, aes(wt, fit, colour = transmission, linetype = transmission)) +
+  geom_ribbon(aes(ymin = lwr, ymax = upr, fill = transmission),
+              colour = NA, alpha = 0.18, show.legend = FALSE) +
+  geom_line(linewidth = 0.9) +
+  scale_colour_manual(values = two) +
+  scale_fill_manual(values = two) +
+  labs(x = "Vehicle weight (1,000 lb)", y = "Adjusted fuel economy (mpg)",
+       colour = "Transmission", linetype = "Transmission",
+       caption = sprintf("Horsepower held at %.0f hp. Pointwise 95%% confidence intervals.", hp_ref))
+```
+
+:::
+
+::: {.recipe}
+
+### Regression coefficients and intervals {#coefficients}
+
+[**Data** · Multiple model terms]{.data-kind}
+
+Use coefficient plots when the model parameters answer the question. Indicate the units of change and reference levels. Coefficients in different units are not directly comparable as measures of importance.
+
+```{r coefficients, fig.height=3.5, fig.alt="Regression coefficients and intervals"}
+data <- transform(mtcars, transmission = factor(am, labels = c("Automatic", "Manual")),
+                  hp10 = hp / 10)
+fit <- lm(mpg ~ wt + hp10 + transmission, data = data)
+terms <- subset(broom::tidy(fit, conf.int = TRUE), term != "(Intercept)")
+term_labels <- c(wt = "Weight (+1,000 lb)", hp10 = "Horsepower (+10 hp)",
+                 transmissionManual = "Manual vs automatic")
+terms$label <- unname(term_labels[terms$term])
+ggplot(terms, aes(estimate, reorder(label, estimate))) +
+  geom_vline(xintercept = 0, colour = grey, linetype = 2) +
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = 0.14) +
+  geom_point(colour = olive, size = 2.5) +
+  labs(x = "Adjusted change in fuel economy (mpg)", y = NULL,
+       caption = "Pointwise 95% confidence intervals.")
+```
+
+:::
+
+::: {.recipe}
+
+### Linear-model diagnostic panels {#diagnostics}
+
+[**Data** · Gaussian model residuals]{.data-kind}
+
+Use residuals versus fitted values for mean structure, a Q–Q plot for tail shape, scale-location for changes in spread, and Cook’s distance as an influence screen. Inspect unusual observations in context. Influence alone does not justify removal.
+
+```{r diagnostics, fig.height=5.5, fig.alt="Four diagnostic panels showing residuals, Q–Q positions, residual spread and Cook’s distance."}
+fit <- lm(dist ~ speed, data = cars)
+diag <- broom::augment(fit)
+residual_plot <- ggplot(diag, aes(.fitted, .resid)) +
+  geom_hline(yintercept = 0, linetype = 2, colour = grey) +
+  geom_point(colour = olive, alpha = 0.7) +
+  labs(x = "Fitted distance (ft)", y = "Residual (ft)")
+qq <- ggplot(diag, aes(sample = .std.resid)) +
+  stat_qq_line(colour = grey, linetype = 2) +
+  stat_qq(colour = olive) +
+  labs(x = "Theoretical normal quantile", y = "Standardised residual")
+spread <- ggplot(diag, aes(.fitted, sqrt(abs(.std.resid)))) +
+  geom_point(colour = olive, alpha = 0.7) +
+  geom_smooth(method = "loess", formula = y ~ x, se = FALSE, colour = clay) +
+  labs(x = "Fitted distance (ft)", y = expression(sqrt("|standardised residual|")))
+diag$row <- seq_len(nrow(diag))
+influence <- ggplot(diag, aes(row, .cooksd)) +
+  geom_segment(aes(xend = row, y = 0, yend = .cooksd), colour = olive) +
+  labs(x = "Observation index", y = "Cook’s distance")
+(residual_plot + qq) / (spread + influence) + plot_annotation(tag_levels = "A")
+```
+
+:::
+
+::: {.recipe}
+
+### Poisson predictions for counts or rates {#poisson}
+
+[**Data** · Count outcome by categorical predictor]{.data-kind}
+
+Plot fitted means or rates on the response scale. Build the interval on the link scale and back-transform its endpoints. With unequal observation times, use a log-exposure offset and choose an explicit exposure for the plotted predictions.
+
+```{r poisson, fig.height=3.5, fig.alt="Poisson predictions for counts or rates"}
+data <- transform(InsectSprays, spray = factor(spray))
+# Each row uses the same exposure in this example.
+fit <- glm(count ~ spray, family = poisson(), data = data)
+grid <- data.frame(spray = levels(data$spray))
+link <- predict(fit, newdata = grid, type = "link", se.fit = TRUE)
+grid <- transform(grid, expected = exp(link$fit),
+                  lo = exp(link$fit - qnorm(0.975) * link$se.fit),
+                  hi = exp(link$fit + qnorm(0.975) * link$se.fit))
+ggplot(data, aes(spray, count)) +
+  geom_point(position = position_jitter(width = 0.12, height = 0, seed = 3),
+             colour = olive, alpha = 0.4, size = 1.6) +
+  geom_pointrange(data = grid, aes(y = expected, ymin = lo, ymax = hi),
+                 colour = ink) +
+  labs(x = "Spray", y = "Insects per observation",
+       caption = "Black markers show expected counts and pointwise 95% Wald intervals.")
+```
+
+:::
+
+::: {.recipe}
+
+### Poisson prediction curves and count ratios {#poisson-curve}
+
+[**Data** · Count outcome by continuous predictor and group]{.data-kind}
+
+Use a prediction curve to communicate expected counts at relevant values. Use a ratio plot to report multiplicative changes. When an interaction is fitted, the ratio for one term depends on the other predictor's reference value.
+
+```{r poisson-curve, fig.height=5.7, fig.alt="Poisson prediction curves and count ratios"}
+set.seed(12)
+data <- data.frame(length = rep(3:10, each = 20),
+                   group = factor(rep(c("Adults", "Children"), times = 80)),
+                   exposure = rep(c(1, 2, 2, 1), times = 40))
+data$count <- rpois(nrow(data), data$exposure *
+                    exp(-0.9 + 0.18 * data$length + 0.38 * (data$group == "Children")))
+fit <- glm(count ~ length + group + offset(log(exposure)),
+           data = data, family = poisson())
+grid <- expand.grid(length = seq(3, 10, length.out = 60),
+                    group = levels(data$group), exposure = 1)
+link <- predict(fit, grid, type = "link", se.fit = TRUE)
+grid <- transform(grid, expected = exp(link$fit),
+                  lo = exp(link$fit - qnorm(0.975) * link$se.fit),
+                  hi = exp(link$fit + qnorm(0.975) * link$se.fit))
+curve <- ggplot(grid, aes(length, expected, colour = group, linetype = group)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi, fill = group), colour = NA,
+              alpha = 0.2, show.legend = FALSE) +
+  geom_line(linewidth = 0.9) +
+  scale_colour_manual(values = two) + scale_fill_manual(values = two) +
+  labs(x = "Word length (letters)", y = "Expected fixations per reading",
+       colour = "Group", linetype = "Group")
+ratios <- subset(broom::tidy(fit, conf.int = TRUE, exponentiate = TRUE),
+                 term != "(Intercept)")
+ratios$label <- c(length = "Word length (+1 letter)",
+                  groupChildren = "Children vs adults")[ratios$term]
+ratio <- ggplot(ratios, aes(estimate, label)) +
+  geom_vline(xintercept = 1, linetype = 2, colour = grey) +
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = 0.15) +
+  geom_point(colour = olive, size = 2.5) +
+  scale_x_log10() +
+  labs(x = "Adjusted expected-rate ratio (log scale)", y = NULL)
+curve / ratio + plot_annotation(tag_levels = "A",
+  caption = "Simulated data. A uses pointwise 95% Wald intervals. B uses 95% profile intervals.")
+```
+
+:::
+
+::: {.recipe}
+
+### Count-model fit and dispersion {#poisson-check}
+
+[**Data** · Poisson model diagnostics]{.data-kind}
+
+Check residuals against fitted means and examine dispersion. The Pearson statistic divided by residual degrees of freedom is a rough check. Also consider zero inflation, dependence and mis-specified predictors. A simulated residual check can help assess a discrete outcome.
+
+```{r poisson-check, fig.height=3.5, fig.alt="Count-model fit and dispersion"}
+fit <- glm(count ~ spray, family = poisson(), data = InsectSprays)
+check <- data.frame(expected = fitted(fit), residual = residuals(fit, type = "pearson"))
+dispersion <- sum(check$residual^2) / df.residual(fit)
+ggplot(check, aes(expected, residual)) +
+  geom_hline(yintercept = 0, linetype = 2, colour = grey) +
+  geom_point(colour = olive, alpha = 0.48, size = 2) +
+  labs(x = "Expected count", y = "Pearson residual",
+       caption = sprintf("Pearson statistic / residual df = %.2f", dispersion))
+```
+
+:::
+
+::: {.recipe}
+
+### Mixed-model trajectories and population predictions {#mixed}
+
+[**Data** · Repeated or clustered numeric outcomes]{.data-kind}
+
+Show observed clusters alongside the fixed-effects trend. Predictions with `re.form = NA` omit cluster deviations in this linear mixed model. The band estimates uncertainty in the fixed-effects mean. It does not describe a new person or a future measurement.
+
+```{r mixed, fig.height=3.5, fig.alt="Mixed-model trajectories and population predictions"}
+data <- transform(lme4::sleepstudy, Subject = factor(Subject))
+fit <- lme4::lmer(Reaction ~ Days + (Days | Subject), data = data)
+grid <- data.frame(Days = seq(min(data$Days), max(data$Days), length.out = 80))
+design <- model.matrix(~ Days, grid)
+grid$expected <- predict(fit, newdata = grid, re.form = NA)
+se <- sqrt(diag(design %*% as.matrix(vcov(fit)) %*% t(design)))
+grid <- transform(grid, lo = expected - qnorm(0.975) * se,
+                  hi = expected + qnorm(0.975) * se)
+ggplot(data, aes(Days, Reaction)) +
+  geom_ribbon(data = grid, aes(Days, ymin = lo, ymax = hi),
+              inherit.aes = FALSE, fill = "#D7DECD") +
+  geom_line(aes(group = Subject), colour = grey, alpha = 0.55, linewidth = 0.48) +
+  geom_line(data = grid, aes(y = expected), colour = olive, linewidth = 1.05) +
+  labs(x = "Days of sleep restriction", y = "Reaction time (ms)",
+       caption = "Grey: observed participant trajectories. Blue: fixed-effects mean and 95% Wald band.")
+```
+
+:::
+
+::: {.recipe}
+
+### Mixed-model residual checks {#mixed-check}
+
+[**Data** · Gaussian mixed model diagnostics]{.data-kind}
+
+Start with conditional fitted values and residuals. Use group panels when you suspect a cluster-specific pattern, and check model convergence and singularity separately. Random-effect estimates are shrunk, so their spread is not the raw spread of group means.
+
+```{r mixed-check, fig.height=5.0, fig.alt="Mixed-model residual checks"}
+data <- lme4::sleepstudy
+fit <- lme4::lmer(Reaction ~ Days + (Days | Subject), data = data)
+check <- transform(data, expected = fitted(fit), error = residuals(fit))
+res <- ggplot(check, aes(expected, error)) +
+  geom_hline(yintercept = 0, colour = grey, linetype = 2) +
+  geom_point(colour = olive, alpha = 0.55) +
+  labs(x = "Conditional fitted reaction time (ms)", y = "Conditional residual (ms)")
+qq <- ggplot(check, aes(sample = error)) +
+  stat_qq_line(linetype = 2, colour = grey) +
+  stat_qq(colour = olive, alpha = 0.65) +
+  labs(x = "Theoretical normal quantile", y = "Conditional residual (ms)")
+res / qq + plot_annotation(tag_levels = "A")
+```
+
+:::
+
+::: {.recipe}
+
+### Observed proportions and binary predictions {#binary}
+
+[**Data** · Binary (0/1) outcome]{.data-kind}
+
+Use probabilities to communicate a binary outcome and show the denominator behind observed rates. Calculate model-based intervals on the logit scale, then back-transform endpoints.
+
+```{r binary, fig.height=3.5, fig.alt="Observed proportions and binary predictions"}
+set.seed(81)
+data <- data.frame(difficulty = rep(1:8, each = 24))
+data$correct <- rbinom(nrow(data), size = 1,
+                       prob = plogis(2.6 - 0.55 * data$difficulty))
+fit <- glm(correct ~ difficulty, data = data, family = binomial())
+observed <- aggregate(correct ~ difficulty, data, mean)
+grid <- data.frame(difficulty = seq(1, 8, length.out = 80))
+link <- predict(fit, grid, type = "link", se.fit = TRUE)
+grid <- transform(grid, expected = plogis(link$fit),
+                  lo = plogis(link$fit - qnorm(0.975) * link$se.fit),
+                  hi = plogis(link$fit + qnorm(0.975) * link$se.fit))
+ggplot(grid, aes(difficulty, expected)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = "#D7DECD") +
+  geom_line(colour = olive, linewidth = 0.9) +
+  geom_point(data = observed, aes(y = correct), size = 2.2, colour = ink) +
+  scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+  labs(x = "Item difficulty", y = "Probability of a correct response",
+       caption = "Simulated data. Dots: 24 observations per level. Band: pointwise 95% Wald intervals.")
+```
+
+:::
+
+
+## Polish and export {#polish-and-export}
+
+::: {.recipe}
+
+### Labels, reference lines and zoom {#annotate}
+
+[**Data** · Any plot with a reference or selected points]{.data-kind}
+
+Label the records that matter and give the reason in the caption. Use coordinate limits to zoom while retaining the full data for computed layers. Use scale limits only when you intend to change the data seen by layers.
+
+```{r annotate, fig.height=3.5, fig.alt="Labels, reference lines and zoom"}
+data <- transform(mtcars, model = rownames(mtcars))
+selected <- data[data$model %in% c("Toyota Corolla", "Merc 240D", "Cadillac Fleetwood"), ]
+ggplot(data, aes(wt, mpg)) +
+  geom_hline(yintercept = 20, linetype = 2, colour = grey) +
+  geom_point(colour = olive, alpha = 0.65) +
+  ggrepel::geom_text_repel(data = selected, aes(label = model), seed = 23,
+                           size = 3.2, min.segment.length = 0) +
+  coord_cartesian(xlim = c(1.5, 5.6), ylim = c(8, 36)) +
+  labs(x = "Vehicle weight (1,000 lb)", y = "Fuel economy (mpg)",
+       caption = "Selected models are labelled. The dashed line marks 20 mpg.")
+```
+
+:::
+
+::: {.recipe}
+
+### Multi-panel figures and export {#compose}
+
+[**Data** · Two or more plots from one analysis]{.data-kind}
+
+Name the plot you want to save. Start around 85 mm wide for a one-column figure and 170 mm for a two-column figure, then use the destination's dimensions. Vector PDF or SVG keeps lines and text sharp. Raster formats need an explicit resolution and background. Check font embedding if the venue requires it. The base PDF device is portable with standard fonts. A working Cairo device can embed supported fonts.
+
+```{r compose, fig.height=3.85, fig.alt="Panel A plots iris measurements by species. Panel B compares petal lengths with boxplots."}
+base <- ggplot(iris, aes(Sepal.Length, Petal.Length))
+points <- base +
+  geom_point(aes(colour = Species, shape = Species), alpha = 0.75) +
+  scale_colour_manual(values = three) +
+  labs(x = "Sepal length (cm)", y = "Petal length (cm)")
+distributions <- ggplot(iris, aes(Species, Petal.Length)) +
+  geom_boxplot(fill = "#DEE3D6", width = 0.52) +
+  labs(x = NULL, y = "Petal length (cm)")
+figure <- points + distributions +
+  plot_layout(widths = c(1.2, 1)) +
+  plot_annotation(tag_levels = "A")
+# Set TRUE to write the files into your working directory.
+write_files <- FALSE
+if (write_files) {
+  ggsave("figure.pdf", plot = figure, device = grDevices::pdf,
+         width = 175, height = 95, units = "mm", bg = "white",
+         useDingbats = FALSE)
+  ggsave("figure.svg", plot = figure, device = svglite::svglite,
+         width = 175, height = 95, units = "mm", bg = "white")
+  ggsave("figure.png", plot = figure, device = ragg::agg_png,
+         width = 175, height = 95, units = "mm", dpi = 300, bg = "white")
+  ggsave("figure.tiff", plot = figure, device = ragg::agg_tiff,
+         width = 175, height = 95, units = "mm", dpi = 600,
+         compression = "lzw", bg = "white")
+}
+figure
+```
+
+:::
+
+## Before sharing a figure
+
+1. Print or preview the figure at its final size. Check axis units, readable text, legend order, panel tags and clipped captions.
+2. Identify the unit of observation and sample size or denominator. State whether the points are raw data, group summaries or model predictions.
+3. Name the interval and confidence level. For model predictions, state covariate values, reference categories, and the scale used. For multiple comparisons, state the interval adjustment.
+4. Use colour plus shape, line type, labels or panel position when distinctions must work in grayscale. Use a sequential scale for ordered values and a diverging scale centred on a meaningful reference.
+5. Save with explicit units, width and height. Use vector artwork for lines and text where supported. For raster exports, 175 mm at 300 dpi is about 2,067 pixels wide. Check the intended venue’s current submission instructions.
+
+See the [ggplot2 export reference](https://ggplot2.tidyverse.org/reference/ggsave.html), [coordinate limits](https://ggplot2.tidyverse.org/reference/coord_cartesian.html), [smoother intervals](https://ggplot2.tidyverse.org/reference/geom_smooth.html), and [viridis scales](https://ggplot2.tidyverse.org/reference/scale_viridis.html).
+
+## Reproduce the cookbook
+
+Save the R Markdown file in a working folder and run `rmarkdown::render("ggplot2-cookbook.Rmd")` in a clean R session. To reuse a figure, run the shared setup and the code under the recipe. The generated HTML embeds its figures and works offline.
+
+```{r package-versions, echo=FALSE}
+packages <- c("ggplot2", "patchwork", "scales", "broom", "emmeans", "afex", "lme4", "ggrepel", "ragg", "svglite")
+cat(R.version.string, "\n")
+cat(vapply(packages, function(p) paste(p, if (requireNamespace(p, quietly = TRUE)) as.character(packageVersion(p)) else "not installed"), ""),
+    sep = "\n")
+```
+
+<p class="sr-only" id="copy-status" role="status"></p>
+</main>
+
+<script>
+(() => {
+  const box = document.getElementById('plot-query');
+  const count = document.getElementById('match-count');
+  const groups = [...document.querySelectorAll('.plot-list')];
+  const normalise = value => value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const rows = [...document.querySelectorAll('.recipe-index li')].map(row => {
+    const link = row.querySelector('a');
+    const recipe = document.getElementById(link.hash.slice(1))?.closest('.recipe');
+    return { row, text: normalise([row.textContent, row.dataset.search, recipe?.textContent].join(' ')) };
+  });
+  function filterRecipes() {
+    const terms = normalise(box.value).trim().split(/\s+/).filter(Boolean);
+    let matches = 0;
+    for (const { row, text } of rows) {
+      row.hidden = !terms.every(term => text.includes(term));
+      if (!row.hidden) matches++;
+    }
+    for (const group of groups) group.hidden = !group.querySelector('li:not([hidden])');
+    count.textContent = matches ? `${matches} ${matches === 1 ? 'recipe' : 'recipes'}`
+      : 'No matches. Try a method, plot type or function name.';
+  }
+  box.addEventListener('input', filterRecipes);
+  document.getElementById('plot-search').hidden = false;
+  filterRecipes();
+
+  if (location.protocol !== 'file:' && location.pathname === '/field-notes/ggplot2/ggplot2-cookbook.html') {
+    document.getElementById('field-notes-link').hidden = false;
+  }
+
+  const status = document.getElementById('copy-status');
+  for (const pre of document.querySelectorAll('.recipe pre.r')) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'R code';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy-r';
+    button.textContent = 'Copy R code';
+    button.addEventListener('click', async () => {
+      const code = pre.querySelector('code') || pre;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        status.textContent = 'R code copied.';
+        button.textContent = 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = 'Code selected. Use your keyboard to copy it.';
+        button.textContent = 'Code selected';
+      }
+    });
+    details.addEventListener('toggle', () => {
+      if (!details.open) button.textContent = 'Copy R code';
+    });
+    pre.before(details);
+    details.append(summary, button, pre);
+  }
+})();
+</script>
